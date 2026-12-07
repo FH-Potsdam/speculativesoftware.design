@@ -1,14 +1,14 @@
-import { PLACEHOLDER_TEXT, type Line, type PageModel, type PageText } from "../../lib/page-model";
+import type { PageModel, PageText } from "../../lib/page-model";
 import {
 	GRID_COLUMNS,
 	GRID_GUTTER,
 	GRID_MARGIN,
-	LINE_UNITS,
 	MAX_ROWS,
 	MIN_ROWS,
+	MIN_UNIT_REM,
+	MIN_UNITS,
 	OPEN_DURATION,
 	PREFERRED_ROWS,
-	SECTION_PADDING,
 	SOUND_OFF,
 	STUDIO_ROW_FROM_BELOW,
 	TEXT_FILL,
@@ -23,10 +23,8 @@ import {
 	secondsSince,
 	state,
 	view,
-	type ContentLine,
 	type FontMetrics,
 	type Section,
-	type SectionContent,
 	type TextRow,
 } from "./state";
 
@@ -56,7 +54,8 @@ function mobileRows(model: PageModel): TextRow[] {
 			{ texts: [exhibition!], row: () => state.mainRow, isMain: true },
 			{
 				texts: [studio!],
-				row: () => state.rowCount - STUDIO_ROW_FROM_BELOW,
+				// Never above the middle row, even when zooming leaves few rows
+				row: () => Math.max(state.mainRow + 2, state.rowCount - STUDIO_ROW_FROM_BELOW),
 				opensUp: true, // it lies near the bottom, so it moves up to make room
 			},
 		];
@@ -114,13 +113,20 @@ export const textRowAt = (i: number) => state.textRows.find(({ row }) => row() =
 // Only even counts are used, so that the text row sits exactly in the middle.
 // If none of them divides the height, the preferred count is used and units
 // differ by at most one device pixel. No row is ever cut.
-export function pickUnitCount(height: number) {
+// Units never get smaller than MIN_UNIT_REM: when zooming in or with a larger
+// default font size, fewer units fit, so rows and text grow.
+export function pickUnitCount(height: number, cssHeight: number, remPixels: number) {
+	const fitting = Math.floor(cssHeight / (MIN_UNIT_REM * remPixels));
+	if (fitting < MIN_ROWS) return Math.max(MIN_UNITS, fitting - (fitting % 2));
+
+	const most = Math.min(MAX_ROWS, fitting);
+	const preferred = Math.min(PREFERRED_ROWS, most - (most % 2));
 	for (let d = 0; d <= MAX_ROWS - MIN_ROWS; d += 2) {
-		for (const n of [PREFERRED_ROWS - d, PREFERRED_ROWS + d]) {
-			if (n >= MIN_ROWS && n <= MAX_ROWS && height % n === 0) return n;
+		for (const n of [preferred - d, preferred + d]) {
+			if (n >= MIN_ROWS && n <= most && height % n === 0) return n;
 		}
 	}
-	return PREFERRED_ROWS;
+	return preferred;
 }
 
 export function setUnitCount(count: number) {
@@ -234,43 +240,6 @@ export function columnLeft(column: number) {
 	return GRID_MARGIN + (column - 1) * (width + GRID_GUTTER);
 }
 
-// Breaks a text into lines no wider than the given width, in the current font
-function wrapText(text: string, width: number) {
-	const lines: string[] = [];
-	let line = "";
-	for (const word of text.split(" ")) {
-		const longer = line ? `${line} ${word}` : word;
-		if (line && view.ctx.measureText(longer).width > width) {
-			lines.push(line);
-			line = word;
-		} else {
-			line = longer;
-		}
-	}
-	return [...lines, line];
-}
-
-const PLACEHOLDER_WORDS = PLACEHOLDER_TEXT.split(" ");
-
-// Placeholder text with exactly the given number of lines at any window size.
-// All lines run the full width; the last one ends after about three quarters.
-function placeholderText(count: number, width: number) {
-	const lines: string[] = [];
-	let line = "";
-	for (let n = 0; lines.length < count; n++) {
-		const word = PLACEHOLDER_WORDS[n % PLACEHOLDER_WORDS.length]!;
-		const longer = line ? `${line} ${word}` : word;
-		const isLast = lines.length === count - 1;
-		if (line && view.ctx.measureText(longer).width > width * (isLast ? 0.75 : 1)) {
-			lines.push(isLast ? `${line.replace(/[,.]$/, "")}.` : line);
-			line = word;
-		} else {
-			line = longer;
-		}
-	}
-	return lines;
-}
-
 // Horizontal position of each text, and the width up to a gutter before the next
 // one or up to the right margin, in canvas pixels
 function textSpans(texts: PageText[]) {
@@ -283,42 +252,8 @@ function textSpans(texts: PageText[]) {
 	return { lefts, widths };
 }
 
-// The lines of a section, column by column, and its height in units
-function createContent(texts: PageText[]): SectionContent {
-	const scale = pixelScale();
-	const { lefts, widths } = textSpans(texts);
-	const widthUpTo = (lastColumn: number, left: number) =>
-		(columnLeft(lastColumn + 1) - GRID_GUTTER) * scale - left;
-
-	const wrapLines = (lines: Line[], width: number): ContentLine[] =>
-		lines.flatMap((line) => {
-			if (typeof line === "object" && "placeholderLines" in line) {
-				return placeholderText(line.placeholderLines, width).map((text) => ({ text }));
-			}
-			const { text, href } = typeof line === "string" ? { text: line, href: undefined } : line;
-			return wrapText(text, width).map((part) => ({ text: part, href }));
-		});
-
-	const columns = texts.flatMap(({ lines = [], lastColumn, lists = [] }, k) => {
-		const left = lefts[k]!;
-		const width = lastColumn ? widthUpTo(lastColumn, left) : widths[k]!;
-		const own = { left, first: 0, lines: wrapLines(lines, width) };
-		const below = lists.map((list) => {
-			const listLeft = columnLeft(list.column) * scale;
-			return {
-				left: listLeft,
-				first: own.lines.length,
-				lines: wrapLines(list.lines, widthUpTo(list.lastColumn, listLeft)),
-			};
-		});
-		return [own, ...below];
-	});
-	const lineCount = Math.max(...columns.map(({ first, lines }) => first + lines.length));
-
-	return { columns, units: 2 * SECTION_PADDING + lineCount * LINE_UNITS };
-}
-
-// Font size and section lines for the current window size
+// Font size for the current window size, and the shift that places HTML text
+// where the canvas would center it
 export function createLayout(metrics: FontMetrics) {
 	const { canvas, ctx } = view;
 	const unitHeight = Math.floor(canvas.height / state.unitCount);
@@ -347,6 +282,11 @@ export function createLayout(metrics: FontMetrics) {
 	size *= Math.min(1, ...shares);
 	ctx.font = font(size);
 
-	for (const section of state.sections) section.content = createContent(section.texts);
+	// The canvas centered texts by the height of their letters, HTML centers
+	// them by the font's line metrics. The difference moves the HTML text.
+	const box = ctx.measureText("x");
+	const letters = (metrics.ascent - metrics.descent) * size;
+	const line = box.fontBoundingBoxAscent - box.fontBoundingBoxDescent;
+	state.textShift = (letters - line) / 2;
 	state.fontSize = size;
 }

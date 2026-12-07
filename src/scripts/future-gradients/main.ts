@@ -21,7 +21,6 @@ import {
 	TEXT_WEIGHT,
 	TOUCH_DRAG_THRESHOLD,
 } from "./config";
-import { attachControls, collectControls, syncPanels } from "./controls";
 import { advanceRow, createGradient, strengthAt } from "./gradient";
 import {
 	createLayout,
@@ -54,6 +53,13 @@ import {
 } from "./render";
 import { Sound, type SoundSample } from "./sound";
 import { secondsSince, state, view, type Section } from "./state";
+import {
+	applyTypography,
+	attachTextLayer,
+	collectText,
+	measureSections,
+	syncPanels,
+} from "./text-layer";
 
 // --- Animation of sections and inversion -------------------------------------
 
@@ -161,11 +167,12 @@ function resumeSound(event?: Event) {
 
 // --- Layout -----------------------------------------------------------------
 
-// Recalculates the texts and redraws everything
+// Recalculates the type and the sections and redraws everything
 function updateLayout() {
 	if (state.textMetrics) {
 		createLayout(state.textMetrics);
-		collectControls();
+		applyTypography();
+		measureSections();
 	}
 	updateShifts();
 	drawAll();
@@ -179,9 +186,10 @@ function resize() {
 	// A window can pass from one format to the other, as when a tablet is turned
 	if (state.isMobile !== mobileFormat.matches) {
 		setPage(state.model, mobileFormat.matches);
-		collectControls();
+		collectText();
 	}
-	setUnitCount(pickUnitCount(canvas.height));
+	const remPixels = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+	setUnitCount(pickUnitCount(canvas.height, canvas.clientHeight, remPixels));
 	updateLayout();
 	if (state.isMobile && Sound.playing) Sound.stop(); // the mobile format has no sound
 }
@@ -215,7 +223,7 @@ function showPage(model: PageModel) {
 	state.holdLeft = opening ? OPENING_HOLD : 0;
 	state.lastFrame = null; // time starts afresh with the new page
 	loadPhoto(model.image);
-	collectControls();
+	collectText();
 	resize();
 }
 
@@ -311,10 +319,12 @@ function listen() {
 		{ passive: false },
 	);
 
-	// Dragging scrolls too: the rows follow the pointer sideways
-	canvas.addEventListener("pointerdown", (event) => {
+	// Dragging scrolls too: the rows follow the pointer sideways. Inside an
+	// information section, dragging selects text instead.
+	window.addEventListener("pointerdown", (event) => {
 		state.dragged = false;
-		if (event.button !== 0) return;
+		const target = event.target as Element;
+		if (event.button !== 0 || !state.model || target.closest(".panel, a")) return;
 		state.press = { x: event.clientX, y: event.clientY, lastX: event.clientX };
 	});
 
@@ -371,15 +381,17 @@ function onPageLoad() {
 		return;
 	}
 	pageController = new AbortController();
-	attachControls(
-		root,
-		{ activateRow, closeSections, toggleSound },
-		pageController.signal,
-	);
+	attachTextLayer(root, { activateRow, closeSections, toggleSound }, pageController.signal);
 	showPage(JSON.parse(data.textContent) as PageModel);
 }
 
 function start() {
+	// With forced colors (such as Windows high contrast), the plain HTML page is
+	// shown instead, in the system's colors
+	if (matchMedia("(forced-colors: active)").matches) {
+		document.documentElement.classList.remove("js");
+		return;
+	}
 	const canvas = document.querySelector<HTMLCanvasElement>("[data-stage-canvas]");
 	const crossH = document.querySelector<HTMLElement>("[data-cross-h]");
 	const crossV = document.querySelector<HTMLElement>("[data-cross-v]");
@@ -394,6 +406,7 @@ function start() {
 	document.addEventListener("astro:after-swap", () => {
 		document.documentElement.classList.add("js");
 		document.documentElement.dataset.format = state.isMobile ? "mobile" : "desktop";
+		if (state.textMetrics) applyTypography();
 	});
 	requestAnimationFrame(evolve);
 

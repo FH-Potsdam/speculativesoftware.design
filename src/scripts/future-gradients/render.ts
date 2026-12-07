@@ -8,34 +8,26 @@ import {
 	IMAGE_FOCUS,
 	IMAGE_WHITE,
 	INVERT_FADE,
-	LINE_UNITS,
-	SECTION_PADDING,
 	SOUND_OFF,
 	SOUND_ON,
 	TEXT_ROW_UNITS,
-	UNDERLINE_OFFSET,
-	UNDERLINE_WIDTH,
 } from "./config";
-import { placeControls, focusedLink, focusedRow } from "./controls";
 import { visibleCenters } from "./gradient";
 import {
 	TOP_ROW,
-	columnLeft,
-	font,
 	gradientIndex,
 	isImageRow,
 	isTextRow,
-	linesStart,
 	rowAt,
 	rowBottom,
 	rowTop,
 	rowUnit,
 	sectionStart,
-	textRowAt,
 	unitY,
 } from "./layout";
 import { Sound } from "./sound";
 import { pixelScale, secondsSince, state, view, type Section } from "./state";
+import { focusedRow, highlightRow, placeText } from "./text-layer";
 
 // Blue at the given opacity over white: only the red and green channels change
 export function blueAt(opacity: number, alpha = 1) {
@@ -59,76 +51,22 @@ export const rowInversion = (i: number) =>
 
 export const soundLabel = () => (Sound.playing ? SOUND_OFF : SOUND_ON);
 
-// The sound text ends at the right edge of the last grid column, in canvas pixels
-export function soundSpan() {
-	view.ctx.font = font(state.fontSize);
-	const width = view.ctx.measureText(soundLabel()).width;
-	return { x: view.canvas.width - GRID_MARGIN * pixelScale() - width, width };
-}
-
-// Draws a text vertically centered between two positions and returns its baseline
-function drawText(text: string, x: number, top: number, bottom: number) {
-	const { ascent, descent } = state.textMetrics!;
-	const baseline = top + (bottom - top + (ascent - descent) * state.fontSize) / 2;
-	view.ctx.fillText(text, x, baseline);
-	return baseline;
-}
-
-function drawUnderline(text: string, x: number, baseline: number) {
-	const { ctx } = view;
-	const top = Math.round(baseline + state.fontSize * UNDERLINE_OFFSET);
-	ctx.fillRect(x, top, ctx.measureText(text).width, Math.round(UNDERLINE_WIDTH * pixelScale()));
-}
-
 function drawTextRow(i: number, top: number, bottom: number) {
-	const { canvas, ctx } = view;
-	// White text on blue; the colors swap while the row is hovered or a control
+	// Blue behind white text; the colors swap while the row is hovered or a text
 	// in it has the keyboard focus
 	const highlighted = hoveredRow() === i || focusedRow() === i;
-	ctx.fillStyle = blueAt(highlighted ? 0 : 1);
-	ctx.fillRect(0, top, canvas.width, bottom - top);
-	if (!state.textMetrics) return;
-
-	ctx.font = font(state.fontSize);
-	ctx.fillStyle = blueAt(highlighted ? 1 : 0);
-	const scale = pixelScale();
-	for (const { column, text } of textRowAt(i)?.texts ?? []) {
-		drawText(text, columnLeft(column) * scale, top, bottom);
-	}
-	if (i === state.mainRow && !state.isMobile) {
-		drawText(soundLabel(), soundSpan().x, top, bottom);
-	}
+	view.ctx.fillStyle = blueAt(highlighted ? 0 : 1);
+	view.ctx.fillRect(0, top, view.canvas.width, bottom - top);
+	highlightRow(i, highlighted);
 }
 
-// The white space below a text row. Its texts stay in place and are uncovered as
-// the rows below move down.
+// The white space below a text row, behind the section's text
 function drawSection(section: Section) {
-	if (!state.textMetrics || !section.content || section.shift === 0) return;
-	const { canvas, ctx } = view;
+	if (section.shift === 0) return;
 	const start = sectionStart(section);
 	const top = unitY(start);
-	const height = unitY(start + section.shift) - top;
-	const underlined = [state.hoveredLink, focusedLink()];
-
-	ctx.save();
-	ctx.beginPath();
-	ctx.rect(0, top, canvas.width, height);
-	ctx.clip();
-
-	ctx.fillStyle = blueAt(0);
-	ctx.fillRect(0, top, canvas.width, height);
-
-	ctx.font = font(state.fontSize);
-	ctx.fillStyle = blueAt(1);
-	for (const { left, first, lines } of section.content.columns) {
-		lines.forEach(({ text, href }, j) => {
-			const units = linesStart(section) + SECTION_PADDING + (first + j) * LINE_UNITS;
-			const baseline = drawText(text, left, unitY(units), unitY(units + LINE_UNITS));
-			if (href && underlined.includes(href)) drawUnderline(text, left, baseline);
-		});
-	}
-
-	ctx.restore();
+	view.ctx.fillStyle = blueAt(0);
+	view.ctx.fillRect(0, top, view.canvas.width, unitY(start + section.shift) - top);
 }
 
 // --- Participant image ------------------------------------------------------
@@ -293,7 +231,7 @@ export function drawAll() {
 	if (state.isParticipantPage) drawImageArea();
 	state.sections.forEach(drawSection);
 	drawLineBar();
-	placeControls();
+	placeText();
 	// Rows can move under a resting pointer
 	if (state.pointerY !== null) showHorizontalLine(state.pointerY);
 }

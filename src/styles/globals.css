@@ -121,14 +121,22 @@
 	}
 }
 
-/* With JavaScript: the canvas shows the page, and the HTML lies invisibly over it */
+/* With JavaScript: the canvas paints the rows, and the text lies on them */
 @layer page {
+	:root {
+		/* Grid of the desktop format; GRID_* in config.ts holds the same values */
+		--grid-gutter: 40px;
+		--grid-margin: 4px;
+		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+		/* --unit, --font-size and --text-shift are set by text-layer.ts */
+	}
+
 	.js,
 	.js body {
 		overflow: hidden;
 		overscroll-behavior: none;
 		-webkit-user-select: none;
-		user-select: none; /* dragging must not select anything */
+		user-select: none; /* dragging scrolls the rows instead of selecting */
 	}
 
 	.js .stage {
@@ -171,7 +179,7 @@
 	/* Only a mouse or pen in the desktop format gets the cross instead of the cursor */
 	@media (hover: hover) and (pointer: fine) {
 		.js[data-format="desktop"],
-		.js[data-format="desktop"] .control {
+		.js[data-format="desktop"] * {
 			cursor: none;
 		}
 	}
@@ -186,6 +194,8 @@
 		display: none;
 	}
 
+	/* --- Text on the rows --- */
+
 	.js .content {
 		display: block;
 		position: fixed;
@@ -193,13 +203,11 @@
 		inset: 0;
 		max-width: none;
 		padding: 0;
-		/* Clicks reach the canvas, except on links and the sound button */
+		/* Clicks between the texts reach the canvas */
 		pointer-events: none;
 	}
 
-	/* Read by assistive technology, painted by the canvas */
-	.js .content__heading,
-	.js .panel p {
+	.js .content__heading {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -208,49 +216,139 @@
 		white-space: nowrap;
 	}
 
-	.js .item__heading,
-	.js .panel__links,
-	.js .panel__links li {
+	/* Place on the 12-column grid. PageContent.astro sets --grid-*; the mobile
+	   format runs everything from the left to the right margin. */
+	.js .item,
+	.js .content__nav .row-text {
+		display: block;
+		--col: var(--grid-col, 1);
+		--last: var(--grid-last, 12);
+		--span-last: var(--grid-span-last, 12);
+	}
+
+	.js[data-format="mobile"] .item {
+		--col: 1;
+		--last: 12;
+		--span-last: 12;
+	}
+
+	.js .item__heading {
 		margin: 0;
-		padding: 0;
-		list-style: none;
 		font-size: inherit;
 	}
 
-	/* Placed exactly over its text on the canvas by controls.ts */
-	.js .control {
+	.js .row-text,
+	.js .panel {
+		--left: calc(var(--grid-margin) + (var(--col) - 1) * (var(--col-width) + var(--grid-gutter)));
 		position: fixed;
 		top: 0;
-		left: 0;
-		width: 0;
-		height: 0;
-		padding: 0;
-		border: 0;
-		overflow: hidden;
-		background: transparent;
-		color: transparent;
-		white-space: nowrap;
-		text-decoration: none;
-		pointer-events: none;
-	}
-
-	.js a.control,
-	.js .sound {
+		left: var(--left);
+		font-size: var(--font-size);
 		pointer-events: auto;
 	}
 
-	.js .control:focus-visible {
+	/* Hidden until the font has loaded and the rows are laid out */
+	.js .content:not([data-ready]) :is(.row-text, .panel) {
+		visibility: hidden;
+	}
+
+	/* White on the blue of the text row; blue while the row is highlighted */
+	.js .row-text {
+		/* Room for the focus outline, without moving the text */
+		margin: 0 0 0 -3px;
+		padding: 0 3px;
+		border: 0;
+		background: none;
+		color: var(--white);
+		white-space: nowrap;
+		text-decoration: none;
+		translate: 0 var(--text-shift);
+	}
+
+	.js .row-text[data-highlighted] {
+		color: var(--blue);
+	}
+
+	.js .row-text:focus-visible {
 		outline-offset: 0;
 	}
 
-	/* The text stays invisible when the system enforces its own colors */
-	@media (forced-colors: active) {
-		.js .control {
-			forced-color-adjust: none;
-			color: transparent;
-		}
-		.js .control:focus-visible {
-			outline-color: Highlight;
-		}
+	.js .sound {
+		left: auto;
+		right: calc(var(--grid-margin) - 3px);
+		margin: 0;
+	}
+
+	/* The information section: lines on a grid of two units, uncovered by
+	   text-layer.ts as the section opens */
+	.js .panel {
+		display: block;
+		width: calc(
+			(var(--span-last) - var(--col) + 1) * var(--col-width) + (var(--span-last) - var(--col)) *
+				var(--grid-gutter)
+		);
+		padding-block: calc(var(--section-padding) * var(--unit));
+		line-height: calc(var(--line-units) * var(--unit));
+		visibility: hidden;
+		-webkit-user-select: text;
+		user-select: text;
+	}
+
+	.js .panel > * {
+		position: relative;
+		top: var(--text-shift);
+		margin: 0;
+	}
+
+	.js .panel p {
+		max-width: calc(
+			(var(--last) - var(--col) + 1) * var(--col-width) + (var(--last) - var(--col)) *
+				var(--grid-gutter)
+		);
+	}
+
+	/* An empty line between paragraphs, and before the list */
+	.js .panel > * + * {
+		margin-top: calc(var(--line-units) * var(--unit));
+	}
+
+	/* Placeholder text takes exactly its number of lines */
+	.js .panel p[data-placeholder] {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: var(--lines);
+		line-clamp: var(--lines);
+		overflow: hidden;
+	}
+
+	/* Lists side by side, each two columns wide */
+	.js .panel__links {
+		display: grid;
+		grid-template-columns: repeat(var(--grid-lists, 1), 1fr);
+		grid-template-rows: repeat(var(--grid-per-list, 1), auto);
+		grid-auto-flow: column;
+		column-gap: var(--grid-gutter);
+		padding: 0;
+		list-style: none;
+	}
+
+	.js[data-format="mobile"] .panel__links {
+		grid-template-columns: 1fr;
+		grid-template-rows: none;
+		grid-auto-flow: row;
+	}
+
+	.js .panel a {
+		text-decoration: none;
+	}
+
+	.js .panel a:hover,
+	.js .panel a:focus-visible {
+		text-decoration: underline var(--cross-width);
+		text-underline-offset: 0.3em;
+	}
+
+	.js .panel a:focus-visible {
+		outline: none;
 	}
 }

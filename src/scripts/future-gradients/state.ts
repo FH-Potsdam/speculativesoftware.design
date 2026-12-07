@@ -13,14 +13,8 @@ export interface TextRow {
 	opensUp?: boolean;
 }
 
-export interface ContentLine {
-	text: string;
-	href?: string;
-}
-
-/** The lines of a section, column by column. first is the line at which a column begins. */
+/** Measured from the HTML of the section's texts */
 export interface SectionContent {
-	columns: { left: number; first: number; lines: ContentLine[] }[];
 	/** Height in units */
 	units: number;
 }
@@ -30,7 +24,7 @@ export interface SectionContent {
  * height of its open part, in units.
  */
 export interface Section extends TextRow {
-	content: SectionContent | null; // known once the font has loaded
+	content: SectionContent | null; // known once the text has been laid out
 	shift: number;
 	open: boolean;
 	openFrom: number; // how far it was open when last toggled...
@@ -69,11 +63,11 @@ export const state = {
 	fontFamily: "sans-serif",
 	textMetrics: null as FontMetrics | null, // empty until the font has loaded
 	fontSize: 0, // in canvas pixels, set once the font has loaded
+	textShift: 0, // moves HTML text to where the canvas would center it, in canvas pixels
 
 	// Position of a mouse or pen, or null while it is outside the window
 	pointerX: null as number | null,
 	pointerY: null as number | null,
-	hoveredLink: null as string | null, // address of the section link under the pointer
 
 	invertedAt: -Infinity, // time of the last click on a text row
 	animationFrame: 0,

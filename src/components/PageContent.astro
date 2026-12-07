@@ -1,9 +1,10 @@
 ---
 // The content of a page as semantic HTML. Without JavaScript it is the page
-// itself; with JavaScript it is laid over the canvas, invisible except for the
-// focus outlines, so that it stays usable by keyboard, screen readers, voice
-// control, translation and search engines.
-import { PLACEHOLDER_TEXT, type Line, type PageModel } from "../lib/page-model";
+// itself. With JavaScript it is placed on the rows of the canvas, which only
+// paints the gradients and backgrounds behind it. Either way, all text is real
+// text: readable by assistive technology, zoomable, selectable and translatable.
+import { GRID_COLUMNS } from "../scripts/future-gradients/config";
+import { PLACEHOLDER_TEXT, type Line, type PageModel, type PageText } from "../lib/page-model";
 
 interface Props {
 	model: PageModel;
@@ -12,23 +13,50 @@ interface Props {
 const { model } = Astro.props;
 
 type Inline = { text: string; href?: string };
+type Paragraph = { lines: Inline[]; placeholderLines?: number };
 
 // Lines become paragraphs; an empty line starts a new one
-function paragraphs(lines: Line[] = []): Inline[][] {
-	const result: Inline[][] = [[]];
+function paragraphs(lines: Line[] = []): Paragraph[] {
+	const result: Paragraph[] = [{ lines: [] }];
 	for (const line of lines) {
-		if (line === "") result.push([]);
-		else if (typeof line === "string") result.at(-1)!.push({ text: line });
-		else if ("placeholderLines" in line) result.push([{ text: PLACEHOLDER_TEXT }], []);
-		else result.at(-1)!.push(line);
+		if (line === "") result.push({ lines: [] });
+		else if (typeof line === "string") result.at(-1)!.lines.push({ text: line });
+		else if ("placeholderLines" in line) {
+			// Repeated so that there is enough text to cut off after the given number of lines
+			const text = Array(Math.ceil(line.placeholderLines / 2)).fill(PLACEHOLDER_TEXT).join(" ");
+			result.push({ lines: [{ text }], placeholderLines: line.placeholderLines }, { lines: [] });
+		} else result.at(-1)!.lines.push(line);
 	}
-	return result.filter((paragraph) => paragraph.length > 0);
+	return result.filter((paragraph) => paragraph.lines.length > 0);
 }
 
-const links = (model: PageModel["main"][number]) =>
-	(model.lists ?? []).flatMap(({ lines }) =>
-		lines.filter((line): line is { text: string; href: string } => typeof line === "object" && "href" in line),
+const links = (text: PageText) =>
+	(text.lists ?? []).flatMap(({ lines }) =>
+		lines.filter(
+			(line): line is { text: string; href: string } => typeof line === "object" && "href" in line,
+		),
 	);
+
+// Where a text's lines may run: up to lastColumn, or else up to the next text
+function lastColumn(texts: PageText[], k: number) {
+	const text = texts[k]!;
+	return text.lastColumn ?? (texts[k + 1] ? texts[k + 1]!.column - 1 : GRID_COLUMNS);
+}
+
+// Horizontal place on the 12-column grid, as CSS variables (see globals.css)
+function gridVars(texts: PageText[], k: number) {
+	const text = texts[k]!;
+	const last = lastColumn(texts, k);
+	const lists = text.lists ?? [];
+	const spanLast = Math.max(last, ...lists.map((list) => list.lastColumn));
+	return {
+		"--grid-col": text.column,
+		"--grid-last": last,
+		"--grid-span-last": spanLast,
+		"--grid-lists": Math.max(1, lists.length),
+		"--grid-per-list": Math.max(1, ...lists.map((list) => list.lines.length)),
+	};
+}
 
 // Inside a <script>, "</" must not end the element early
 const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
@@ -40,8 +68,8 @@ const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
 	{
 		model.header.length > 0 && (
 			<nav class="content__nav" aria-label="Site">
-				{model.header.map(({ id, text, href }) => (
-					<a class="control" data-text-id={id} href={href}>
+				{model.header.map(({ id, text, href, column }) => (
+					<a class="row-text" data-text-id={id} href={href} style={{ "--grid-col": column }}>
 						{text}
 					</a>
 				))}
@@ -50,11 +78,11 @@ const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
 	}
 
 	{
-		model.main.map((item) => (
-			<div class="item">
+		model.main.map((item, k) => (
+			<div class="item" style={gridVars(model.main, k)}>
 				<h2 class="item__heading">
 					<button
-						class="control toggle"
+						class="row-text toggle"
 						type="button"
 						data-text-id={item.id}
 						data-toggle
@@ -65,11 +93,14 @@ const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
 					</button>
 				</h2>
 				<div class="panel" id={`panel-${item.id}`}>
-					{paragraphs(item.lines).map((paragraph) => (
-						<p>
-							{paragraph.map(({ text, href }, k) => (
+					{paragraphs(item.lines).map(({ lines, placeholderLines }) => (
+						<p
+							data-placeholder={placeholderLines ? "" : undefined}
+							style={placeholderLines ? { "--lines": placeholderLines } : undefined}
+						>
+							{lines.map(({ text, href }, j) => (
 								<>
-									{k > 0 && <br />}
+									{j > 0 && <br />}
 									{href ? <a href={href}>{text}</a> : text}
 								</>
 							))}
@@ -79,9 +110,7 @@ const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
 						<ul class="panel__links">
 							{links(item).map(({ text, href }) => (
 								<li>
-									<a class="control" href={href} data-line-link>
-										{text}
-									</a>
+									<a href={href}>{text}</a>
 								</li>
 							))}
 						</ul>
@@ -91,7 +120,7 @@ const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
 		))
 	}
 
-	<button class="control sound" type="button" data-sound hidden>Sound: On</button>
+	<button class="row-text sound" type="button" data-sound hidden>Sound: On</button>
 </main>
 
 <script type="application/json" id="page-model" set:html={modelJson} />

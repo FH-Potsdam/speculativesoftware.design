@@ -1,5 +1,11 @@
 // Tuning of the gradient rows, texts and interaction
 
+// Rows never get smaller than this, so that zooming in or a larger default font
+// size gives fewer, taller rows and larger text. At default settings the screen
+// still gets 80 to 84 rows.
+export const MIN_UNIT_REM = 0.5;
+export const MIN_UNITS = 20; // fewest units even at extreme zoom, so the rows still fit together
+
 export const MIN_ROWS = 80;
 export const MAX_ROWS = 84;
 export const PREFERRED_ROWS = 82;
@@ -33,9 +39,6 @@ export const INVERT_FADE = 0.5; // seconds the gradient rows take to return afte
 export const LINE_UNITS = 2; // height of a line in the information section, in regular rows
 export const SECTION_PADDING = 2; // space before the first and after the last line, in regular rows
 export const OPEN_DURATION = 0.5; // seconds the information section takes to open or close
-
-export const UNDERLINE_WIDTH = 2; // underline of hovered links, as thick as the cursor's cross
-export const UNDERLINE_OFFSET = 0.3; // space between baseline and underline, in font sizes
 
 // Image of the participant pages
 export const IMAGE_FOCUS = 0.5; // which part is kept when cropping: 0 = top, 1 = bottom

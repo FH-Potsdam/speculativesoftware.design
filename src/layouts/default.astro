@@ -27,9 +27,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />
 		<Font cssVariable="--font-display" preload />
-		<!-- Before the first paint: the canvas version replaces the plain HTML version -->
+		<!-- Before the first paint: the canvas version replaces the plain HTML version,
+		     except with forced colors, which keep the plain page in the system's colors -->
 		<script is:inline>
-			document.documentElement.classList.add("js");
+			if (!matchMedia("(forced-colors: active)").matches) {
+				document.documentElement.classList.add("js");
+			}
 		</script>
 		<ClientRouter />
 	</head>
