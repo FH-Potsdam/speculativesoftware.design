@@ -55,6 +55,7 @@ function gridVars(texts: PageText[], k: number) {
 		"--grid-span-last": spanLast,
 		"--grid-lists": Math.max(1, lists.length),
 		"--grid-per-list": Math.max(1, ...lists.map((list) => list.lines.length)),
+		"--grid-list-span": lists[0] ? lists[0].lastColumn - lists[0].column + 1 : 2,
 	};
 }
 
@@ -65,12 +66,19 @@ const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
 <main class="content" data-page-content>
 	<h1 class="content__heading">{model.heading}</h1>
 
+	<!-- First in the page, so that the sound, which starts with the first click
+	     or key press, can be switched off right away. Its name stays "Sound";
+	     aria-pressed tells whether it is on. -->
+	<button class="row-text sound" type="button" data-sound data-text-id="sound" aria-pressed="true" hidden>
+		<span class="row-text__label">Sound<span data-sound-state aria-hidden="true">: On</span></span>
+	</button>
+
 	{
 		model.header.length > 0 && (
 			<nav class="content__nav" aria-label="Site">
 				{model.header.map(({ id, text, href, column }) => (
 					<a class="row-text" data-text-id={id} href={href} style={{ "--grid-col": column }}>
-						{text}
+						<span class="row-text__label">{text}</span>
 					</a>
 				))}
 			</nav>
@@ -89,7 +97,7 @@ const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
 						aria-expanded="true"
 						aria-controls={`panel-${item.id}`}
 					>
-						{item.text}
+						<span class="row-text__label">{item.text}</span>
 					</button>
 				</h2>
 				<div class="panel" id={`panel-${item.id}`}>
@@ -119,8 +127,6 @@ const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
 			</div>
 		))
 	}
-
-	<button class="row-text sound" type="button" data-sound hidden>Sound: On</button>
 </main>
 
 <script type="application/json" id="page-model" set:html={modelJson} />

@@ -21,5 +21,21 @@ export default defineConfig({
 				],
 			},
 		},
+		{
+			// Titles in the text rows (the banners)
+			provider: fontProviders.local(),
+			name: "BBH Bartle",
+			cssVariable: "--font-title",
+			fallbacks: ["Arial Black", "sans-serif"],
+			options: {
+				variants: [
+					{
+						src: ["./src/assets/fonts/BBHBartle-Regular.woff2"],
+						weight: 400,
+						style: "normal",
+					},
+				],
+			},
+		},
 	],
 });

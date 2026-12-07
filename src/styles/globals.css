@@ -88,6 +88,14 @@
 		padding: 1.5rem;
 	}
 
+	.content__heading,
+	.row-text {
+		font-family: var(--font-title);
+		font-weight: 400;
+		/* Inherited, the body's setting would size this font by BDO Grotesk's x-height */
+		font-size-adjust: from-font;
+	}
+
 	.content__heading {
 		font-size: 2rem;
 		line-height: 1.1;
@@ -143,6 +151,8 @@
 		display: block;
 		position: fixed;
 		inset: 0;
+		/* The canvas measures each font by its own letters */
+		font-size-adjust: none;
 	}
 
 	.stage__canvas {
@@ -218,9 +228,12 @@
 
 	/* Place on the 12-column grid. PageContent.astro sets --grid-*; the mobile
 	   format runs everything from the left to the right margin. */
+	.js .item {
+		display: block;
+	}
+
 	.js .item,
 	.js .content__nav .row-text {
-		display: block;
 		--col: var(--grid-col, 1);
 		--last: var(--grid-last, 12);
 		--span-last: var(--grid-span-last, 12);
@@ -252,17 +265,31 @@
 		visibility: hidden;
 	}
 
-	/* White on the blue of the text row; blue while the row is highlighted */
+	/* White on the blue of the text row; blue while the row is highlighted. The
+	   titles run on over as many lines as they need; text-layer.ts sets their
+	   size, line height and the width they may take, and centers their lines
+	   in the row as the canvas would. */
 	.js .row-text {
+		display: flex;
+		align-items: center;
 		/* Room for the focus outline, without moving the text */
 		margin: 0 0 0 -3px;
 		padding: 0 3px;
 		border: 0;
 		background: none;
 		color: var(--white);
-		white-space: nowrap;
+		text-align: start;
 		text-decoration: none;
-		translate: 0 var(--text-shift);
+	}
+
+	.js .row-text__label {
+		display: block;
+		overflow-wrap: normal;
+	}
+
+	/* A block of the homepage: the element covers the box the canvas paints */
+	.js .row-text[data-block] {
+		margin: 0;
 	}
 
 	.js .row-text[data-highlighted] {
@@ -273,19 +300,23 @@
 		outline-offset: 0;
 	}
 
-	.js .sound {
+	/* At the right end of a row, unless it is a block of its own */
+	.js .sound:not([data-block]) {
 		left: auto;
 		right: calc(var(--grid-margin) - 3px);
 		margin: 0;
+		white-space: nowrap;
 	}
 
 	/* The information section: lines on a grid of two units, uncovered by
-	   text-layer.ts as the section opens */
+	   text-layer.ts as the section opens. Below a block of the homepage, the
+	   lines start where the letters of its title start (--lines-offset). */
 	.js .panel {
 		display: block;
+		left: calc(var(--left) + var(--lines-offset, 0px));
 		width: calc(
 			(var(--span-last) - var(--col) + 1) * var(--col-width) + (var(--span-last) - var(--col)) *
-				var(--grid-gutter)
+				var(--grid-gutter) - var(--lines-offset, 0px)
 		);
 		padding-block: calc(var(--section-padding) * var(--unit));
 		line-height: calc(var(--line-units) * var(--unit));
@@ -303,7 +334,7 @@
 	.js .panel p {
 		max-width: calc(
 			(var(--last) - var(--col) + 1) * var(--col-width) + (var(--last) - var(--col)) *
-				var(--grid-gutter)
+				var(--grid-gutter) - var(--lines-offset, 0px)
 		);
 	}
 
@@ -321,13 +352,21 @@
 		overflow: hidden;
 	}
 
-	/* Lists side by side, each two columns wide */
+	/* Lists side by side, each starting on its grid column, moved by the same
+	   offset as the lines */
 	.js .panel__links {
+		--list-span: var(--grid-list-span, 2);
 		display: grid;
-		grid-template-columns: repeat(var(--grid-lists, 1), 1fr);
+		grid-template-columns: repeat(
+			var(--grid-lists, 1),
+			calc(
+				var(--list-span) * var(--col-width) + (var(--list-span) - 1) * var(--grid-gutter) -
+					var(--lines-offset, 0px)
+			)
+		);
 		grid-template-rows: repeat(var(--grid-per-list, 1), auto);
 		grid-auto-flow: column;
-		column-gap: var(--grid-gutter);
+		column-gap: calc(var(--grid-gutter) + var(--lines-offset, 0px));
 		padding: 0;
 		list-style: none;
 	}

@@ -27,6 +27,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />
 		<Font cssVariable="--font-display" preload />
+		<Font cssVariable="--font-title" preload />
 		<!-- Before the first paint: the canvas version replaces the plain HTML version,
 		     except with forced colors, which keep the plain page in the system's colors -->
 		<script is:inline>

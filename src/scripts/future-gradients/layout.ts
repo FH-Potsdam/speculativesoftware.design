@@ -7,15 +7,26 @@ import {
 	MIN_ROWS,
 	MIN_UNIT_REM,
 	MIN_UNITS,
+	MOBILE_SPLIT_DETAIL,
+	MOBILE_SPLIT_GAPS,
+	MOBILE_SPLIT_TITLE,
+	MOBILE_TITLE_SIZE,
 	OPEN_DURATION,
 	PREFERRED_ROWS,
 	SOUND_OFF,
-	STUDIO_ROW_FROM_BELOW,
+	SOUND_ON,
+	SPLIT_BOTTOM,
+	SPLIT_DETAIL_LETTERS,
+	SPLIT_GAPS,
+	SPLIT_SIDE,
+	SPLIT_TITLE_LETTERS,
 	TEXT_FILL,
 	TEXT_GAP,
 	TEXT_ROW_UNITS,
 	TEXT_SCALE,
 	TEXT_WEIGHT,
+	TITLE_LETTERS,
+	TITLE_WEIGHT,
 } from "./config";
 import { reducedMotion } from "./media";
 import {
@@ -42,37 +53,59 @@ const fullWidth = (text: PageText): PageText => ({
 	lists: undefined,
 });
 
-// In the mobile format each text gets a text row of its own, which opens what
-// stands below that text on the desktop. On the homepage, the first lies above
-// the middle row and the last near the bottom. On participant pages, the
-// second follows right below the middle row.
-function mobileRows(model: PageModel): TextRow[] {
-	if (model.kind === "home") {
-		const [dates, exhibition, studio] = model.main.map(fullWidth);
-		return [
-			{ texts: [dates!], row: () => state.mainRow - 2 },
-			{ texts: [exhibition!], row: () => state.mainRow, isMain: true },
-			{
-				texts: [studio!],
-				// Never above the middle row, even when zooming leaves few rows
-				row: () => Math.max(state.mainRow + 2, state.rowCount - STUDIO_ROW_FROM_BELOW),
-				opensUp: true, // it lies near the bottom, so it moves up to make room
-			},
-		];
-	}
+// The sound text, a block of its own on the homepage
+const SOUND_BLOCK: PageText = {
+	id: "sound",
+	column: 10,
+	titleLast: GRID_COLUMNS,
+	mobileInset: 0.55,
+	text: SOUND_ON,
+};
 
-	return [
-		{ texts: model.header, row: () => TOP_ROW, isHeader: true },
-		...model.main.map((text, k) => ({
-			texts: [fullWidth(text)],
-			row: () => state.mainRow + k,
-			isMain: k === 0,
-		})),
-	];
+// The split homepage, top to bottom: title, dates, studio and the sound text. Each
+// block is its own text row and opens its lines upward, so that the blocks below
+// it stay in place. Counted upward from the bottom, the last block lies
+// SPLIT_BOTTOM rows above it.
+function splitRows(model: PageModel, isMobile: boolean): TextRow[] {
+	const parts = [...model.main.map((text) => (isMobile ? fullWidth(text) : text)), SOUND_BLOCK];
+	const shares = isMobile ? MOBILE_SPLIT_GAPS : SPLIT_GAPS;
+
+	const rowOf = (k: number) => {
+		let row = state.rowCount - SPLIT_BOTTOM - 1;
+		for (let j = parts.length - 1; j > k; j--) {
+			row -= Math.max(1, Math.round(shares[j - 1]! * state.rowCount)) + 1;
+		}
+		// When zooming leaves few rows, the blocks still keep their order and a row between them
+		return Math.max(2 * k, row);
+	};
+
+	return parts.map((text, k) => ({
+		texts: [text],
+		row: () => rowOf(k),
+		split: true,
+		opensUp: true,
+		hasSound: text === SOUND_BLOCK,
+	}));
 }
 
+// In the mobile format each text of a participant page gets a text row of its
+// own, which opens what stands below that text on the desktop. The second
+// follows right below the middle row. The sound text stands at the right end of
+// the first row.
+const mobileRows = (model: PageModel): TextRow[] => [
+	{ texts: model.header, row: () => TOP_ROW, isHeader: true, hasSound: true },
+	...model.main.map((text, k) => ({
+		texts: [fullWidth(text)],
+		row: () => state.mainRow + k,
+		isMain: k === 0,
+	})),
+];
+
+// On the desktop, the sound text stands at the right end of the middle row
 function desktopRows(model: PageModel): TextRow[] {
-	const rows: TextRow[] = [{ texts: model.main, row: () => state.mainRow, isMain: true }];
+	const rows: TextRow[] = [
+		{ texts: model.main, row: () => state.mainRow, isMain: true, hasSound: true },
+	];
 	if (model.header.length > 0) {
 		rows.unshift({ texts: model.header, row: () => TOP_ROW, isHeader: true });
 	}
@@ -100,7 +133,8 @@ export function setPage(model: PageModel, isMobile: boolean) {
 	state.isParticipantPage = model.kind === "participant";
 	state.isMobile = isMobile;
 	document.documentElement.dataset.format = isMobile ? "mobile" : "desktop";
-	state.textRows = isMobile ? mobileRows(model) : desktopRows(model);
+	if (model.kind === "home") state.textRows = splitRows(model, isMobile);
+	else state.textRows = isMobile ? mobileRows(model) : desktopRows(model);
 	state.sections = createSections(state.textRows);
 }
 
@@ -108,6 +142,12 @@ export function setPage(model: PageModel, isMobile: boolean) {
 
 export const isTextRow = (i: number) => state.textRows.some(({ row }) => row() === i);
 export const textRowAt = (i: number) => state.textRows.find(({ row }) => row() === i);
+
+// Height of a text row in units, which fits its title lines once they are measured
+const unitsOf = (textRow: TextRow | undefined) => textRow?.units ?? TEXT_ROW_UNITS;
+export const textRowUnits = (i: number) => unitsOf(textRowAt(i));
+// What the given text rows take beyond one unit each
+const extraUnits = (rows: TextRow[]) => rows.reduce((sum, row) => sum + unitsOf(row) - 1, 0);
 
 // Picks a unit count that divides the screen height into equal whole pixels.
 // Only even counts are used, so that the text row sits exactly in the middle.
@@ -130,15 +170,19 @@ export function pickUnitCount(height: number, cssHeight: number, remPixels: numb
 }
 
 export function setUnitCount(count: number) {
-	const extraUnits = TEXT_ROW_UNITS - 1; // what a text row takes beyond one unit
-	const textRowsAboveMain = state.textRows.findIndex(({ isMain }) => isMain);
+	const { textRows } = state;
+	const mainIndex = textRows.findIndex(({ isMain }) => isMain);
 	state.unitCount = count;
-	state.rowCount = count - state.textRows.length * extraUnits;
-	// The middle row sits at the center of the screen
-	state.mainRow = (count - TEXT_ROW_UNITS) / 2 - textRowsAboveMain * extraUnits;
+	state.rowCount = count - extraUnits(textRows);
+	// The middle row sits at the center of the screen; the homepage has none
+	state.mainRow =
+		mainIndex < 0
+			? Math.floor(state.rowCount / 2)
+			: Math.floor((count - unitsOf(textRows[mainIndex])) / 2) -
+				extraUnits(textRows.slice(0, mainIndex));
 	// Participant pages end with a single gradient row below their last text row
 	if (state.isParticipantPage) {
-		state.rowCount = Math.max(...state.textRows.map(({ row }) => row())) + 2;
+		state.rowCount = Math.max(...textRows.map(({ row }) => row())) + 2;
 	}
 }
 
@@ -147,10 +191,8 @@ export const unitY = (units: number) =>
 	Math.round((units * view.canvas.height) / state.unitCount);
 
 // Unit at which a row starts while all sections are closed
-export function rowUnit(i: number) {
-	const textRowsAbove = state.textRows.filter(({ row }) => row() < i).length;
-	return i + textRowsAbove * (TEXT_ROW_UNITS - 1);
-}
+export const rowUnit = (i: number) =>
+	i + extraUnits(state.textRows.filter(({ row }) => row() < i));
 
 // How far the open sections move a row down, in units; negative = up
 const rowShift = (i: number) =>
@@ -159,11 +201,14 @@ const rowShift = (i: number) =>
 		return row() < i ? sum + shift : sum;
 	}, 0);
 
-export const rowTop = (i: number) => unitY(rowUnit(i) + rowShift(i));
+// Unit at which a row starts now, with the sections as they are
+export const rowStart = (i: number) => rowUnit(i) + rowShift(i);
+
+export const rowTop = (i: number) => unitY(rowStart(i));
 
 // Unit at which a section starts: right below its text row
 export const sectionStart = (section: Section) =>
-	rowUnit(section.row()) + rowShift(section.row()) + TEXT_ROW_UNITS;
+	rowStart(section.row()) + textRowUnits(section.row());
 
 // Unit from which the lines of a section are placed. They stay where they are and
 // are uncovered while the section opens, downward or upward.
@@ -182,9 +227,13 @@ export const isImageRow = (i: number) =>
 // page keeps its gradient when the window, and with it the row number, changes.
 export const gradientIndex = (i: number) => (isTallRow(i) ? 0 : i);
 
+// The gradient of the stripe in the given unit of a block. These come after the
+// ones of the rows.
+export const stripeIndex = (i: number, j: number) => MAX_ROWS + ((rowUnit(i) + j) % MAX_ROWS);
+
 export function rowBottom(i: number) {
 	if (isTallRow(i)) return view.canvas.height;
-	return isTextRow(i) ? unitY(rowUnit(i) + rowShift(i) + TEXT_ROW_UNITS) : rowTop(i + 1);
+	return isTextRow(i) ? unitY(rowStart(i) + textRowUnits(i)) : rowTop(i + 1);
 }
 
 // Index of the row at a vertical position, or -1 inside an information section
@@ -194,6 +243,16 @@ export function rowAt(clientY: number) {
 		if (y < rowBottom(i)) return y < rowTop(i) ? -1 : i;
 	}
 	return state.rowCount - 1;
+}
+
+// Whether a position (CSS pixels) lies on the block of a text row. Every other
+// text row counts as a block across the whole screen.
+export function onBlock(i: number, clientX: number | null) {
+	const textRow = textRowAt(i);
+	if (!textRow?.split) return true;
+	if (!textRow.box || clientX === null) return false;
+	const x = clientX * pixelScale();
+	return x >= textRow.box.x0 && x <= textRow.box.x1;
 }
 
 // --- Sections opening and closing -------------------------------------------
@@ -219,9 +278,10 @@ export function updateShifts() {
 
 // --- Text -------------------------------------------------------------------
 
-export const font = (size: number) => `${TEXT_WEIGHT} ${size}px ${state.fontFamily}`;
+export const bodyFont = (size: number) => `${TEXT_WEIGHT} ${size}px ${state.bodyFamily}`;
+export const titleFont = (size: number) => `${TITLE_WEIGHT} ${size}px ${state.titleFamily}`;
 
-export function measureFont(sample: string): FontMetrics {
+export function measureFont(font: (size: number) => string, sample: string): FontMetrics {
 	const { ctx } = view;
 	ctx.font = font(100);
 	const box = ctx.measureText(sample);
@@ -231,6 +291,17 @@ export function measureFont(sample: string): FontMetrics {
 		ascent: box.actualBoundingBoxAscent / 100,
 		descent: box.actualBoundingBoxDescent / 100,
 	};
+}
+
+// The canvas centers texts by the height of their letters, HTML centers them by
+// the font's line metrics. The difference moves the HTML text, per pixel of size.
+function centeringShift(font: (size: number) => string, metrics: FontMetrics) {
+	const { ctx } = view;
+	ctx.font = font(100);
+	const box = ctx.measureText("x");
+	const letters = (metrics.ascent - metrics.descent) * 100;
+	const line = box.fontBoundingBoxAscent - box.fontBoundingBoxDescent;
+	return (letters - line) / 2 / 100;
 }
 
 // Left edge of a grid column (counted from 1), in CSS pixels
@@ -252,41 +323,104 @@ function textSpans(texts: PageText[]) {
 	return { lefts, widths };
 }
 
-// Font size for the current window size, and the shift that places HTML text
-// where the canvas would center it
-export function createLayout(metrics: FontMetrics) {
-	const { canvas, ctx } = view;
-	const unitHeight = Math.floor(canvas.height / state.unitCount);
-	let size = (unitHeight * TEXT_FILL * TEXT_SCALE) / metrics.fullHeight;
-	const gutter = GRID_GUTTER * pixelScale();
-	const gap = TEXT_GAP * pixelScale();
+// Left edge of a block, in canvas pixels. A block in the first column, or with no
+// inset on a phone, starts right at the left edge of the screen.
+export function blockLeft(text: PageText) {
+	const scale = pixelScale();
+	if (state.isMobile) {
+		const inset = text.mobileInset ?? 0;
+		if (inset === 0) return 0;
+		return (GRID_MARGIN + inset * (view.canvas.clientWidth - 2 * GRID_MARGIN)) * scale;
+	}
+	return text.column === 1 ? 0 : columnLeft(text.column) * scale;
+}
 
-	ctx.font = font(size);
-	// The share of its size at which each text of a row has room. A text may reach
-	// into the gutter after it, up to TEXT_GAP before the next one. On the desktop,
-	// the last text of the middle row also leaves room for the sound text and a
-	// gutter before it.
-	const fits = ({ texts, isMain }: TextRow) => {
-		const { widths } = textSpans(texts);
-		return texts.map(({ text }, k) => {
-			const isLast = k === texts.length - 1;
-			const beforeSound = isLast && isMain && !state.isMobile;
-			const needed =
-				ctx.measureText(text).width + (beforeSound ? ctx.measureText(SOUND_OFF).width : 0);
-			const after = isLast ? 0 : gutter - gap;
-			return (widths[k]! + (beforeSound ? -gutter : after)) / needed;
+const soundWidth = () =>
+	Math.max(view.ctx.measureText(SOUND_ON).width, view.ctx.measureText(SOUND_OFF).width);
+
+// Width each title of a row may take, in canvas pixels, for the title font
+// already set. A title may reach into the gutter after it, up to TEXT_GAP
+// before the next one; the last one of a row with the sound text leaves room
+// for it and a gutter before it. A block reaches up to its last title column,
+// less the space beside its letters.
+function titleWidths(textRow: TextRow, side: number) {
+	const scale = pixelScale();
+	const { texts } = textRow;
+	if (textRow.split) {
+		return texts.map((text) => {
+			const last = state.isMobile ? GRID_COLUMNS : (text.titleLast ?? text.lastColumn ?? GRID_COLUMNS);
+			const right =
+				last >= GRID_COLUMNS
+					? view.canvas.width - GRID_MARGIN * scale
+					: (columnLeft(last + 1) - GRID_GUTTER) * scale;
+			return right - blockLeft(text) - 2 * side;
 		});
-	};
-	// In a narrow window, shrink all texts together so that they never overlap
-	const shares = state.textRows.filter(({ isHeader }) => !isHeader).flatMap(fits);
-	size *= Math.min(1, ...shares);
-	ctx.font = font(size);
+	}
+	const { widths } = textSpans(texts);
+	return texts.map((_, k) => {
+		if (k < texts.length - 1) return widths[k]! + (GRID_GUTTER - TEXT_GAP) * scale;
+		return textRow.hasSound ? widths[k]! - GRID_GUTTER * scale - soundWidth() : widths[k]!;
+	});
+}
 
-	// The canvas centered texts by the height of their letters, HTML centers
-	// them by the font's line metrics. The difference moves the HTML text.
-	const box = ctx.measureText("x");
-	const letters = (metrics.ascent - metrics.descent) * size;
-	const line = box.fontBoundingBoxAscent - box.fontBoundingBoxDescent;
-	state.textShift = (letters - line) / 2;
-	state.fontSize = size;
+// Sizes the titles of every text row. The size only shrinks when a single word
+// is wider than its place; longer titles run on over several lines, which
+// measureTitles counts. The blocks of the homepage each have their own size,
+// the other rows share one.
+function sizeTitles(unitHeight: number, title: FontMetrics) {
+	const { ctx } = view;
+	const scale = pixelScale();
+	const rem = state.remPixels * scale;
+	const fromLetters = (letters: number) => (unitHeight * letters) / title.fullHeight;
+	const baseOf = ({ texts, split }: TextRow) => {
+		const isTitle = texts[0]?.isTitle ?? false;
+		if (state.isMobile) {
+			if (!split) return MOBILE_TITLE_SIZE * rem;
+			return (isTitle ? MOBILE_SPLIT_TITLE : MOBILE_SPLIT_DETAIL) * rem;
+		}
+		if (!split) return fromLetters(TITLE_LETTERS);
+		return fromLetters(isTitle ? SPLIT_TITLE_LETTERS : SPLIT_DETAIL_LETTERS);
+	};
+	const sideOf = (textRow: TextRow, size: number) =>
+		textRow.split ? size * title.fullHeight * SPLIT_SIDE : 0;
+	const words = (textRow: TextRow, text: PageText) =>
+		(textRow.hasSound && textRow.split ? SOUND_OFF : text.text).split(" ");
+	// The share of a size at which the widest word of each title has room
+	const shareOf = (textRow: TextRow, size: number) => {
+		ctx.font = titleFont(size);
+		const widths = titleWidths(textRow, sideOf(textRow, size));
+		return Math.min(
+			1,
+			...textRow.texts.map((text, k) => {
+				const widest = Math.max(...words(textRow, text).map((word) => ctx.measureText(word).width));
+				return widths[k]! / widest;
+			}),
+		);
+	};
+
+	const shared = state.textRows.filter(({ split }) => !split);
+	const common =
+		shared.length > 0
+			? baseOf(shared[0]!) * Math.min(...shared.map((row) => shareOf(row, baseOf(row))))
+			: 0;
+
+	for (const textRow of state.textRows) {
+		const size = textRow.split ? baseOf(textRow) * shareOf(textRow, baseOf(textRow)) : common;
+		const side = sideOf(textRow, size);
+		ctx.font = titleFont(size);
+		textRow.titleSize = size;
+		textRow.titleWidths = titleWidths(textRow, side);
+		textRow.box = textRow.split ? { x0: blockLeft(textRow.texts[0]!), x1: 0, side } : undefined;
+	}
+}
+
+// Font sizes for the current window size, and the shifts that place HTML text
+// where the canvas would center it
+export function createLayout(metrics: { body: FontMetrics; title: FontMetrics }) {
+	const unitHeight = Math.floor(view.canvas.height / state.unitCount);
+	// The lines below the banners: as high as a regular row allows
+	state.fontSize = (unitHeight * TEXT_FILL * TEXT_SCALE) / metrics.body.fullHeight;
+	state.textShift = centeringShift(bodyFont, metrics.body) * state.fontSize;
+	state.titleShift = centeringShift(titleFont, metrics.title);
+	sizeTitles(unitHeight, metrics.title);
 }

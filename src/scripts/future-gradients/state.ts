@@ -11,6 +11,20 @@ export interface TextRow {
 	isHeader?: boolean;
 	/** A section near the bottom moves its row and all rows above it up to make room */
 	opensUp?: boolean;
+	/** A block of the homepage: a box around its title over the gradients */
+	split?: boolean;
+	/** Holds the sound text: as a block of its own, or at the right end of the row */
+	hasSound?: boolean;
+
+	// Set by createLayout and measureTitles once the fonts have loaded
+	/** Height in units, to fit its title lines */
+	units?: number;
+	/** Font size of its titles, in canvas pixels */
+	titleSize?: number;
+	/** Width each of its titles may take, in canvas pixels */
+	titleWidths?: number[];
+	/** Blocks: left edge, right edge and the space beside the letters, in canvas pixels */
+	box?: { x0: number; x1: number; side: number };
 }
 
 /** Measured from the HTML of the section's texts */
@@ -52,18 +66,32 @@ export const state = {
 	textRows: [] as TextRow[],
 	sections: [] as Section[],
 
-	// The screen is divided into equal units. A regular row takes one unit and a text row two.
+	// The screen is divided into equal units. A regular row takes one unit, a text
+	// row as many as its titles need.
 	unitCount: 0,
 	rowCount: 0,
 	mainRow: 0, // index of the middle text row
 
-	rows: [] as Gradient[], // the random gradients, by row
+	rows: [] as Gradient[], // the random gradients, by row, then for the stripes behind the blocks
 	scrolled: 0, // total distance scrolled, in screen widths, without limit in either direction
 
-	fontFamily: "sans-serif",
-	textMetrics: null as FontMetrics | null, // empty until the font has loaded
-	fontSize: 0, // in canvas pixels, set once the font has loaded
-	textShift: 0, // moves HTML text to where the canvas would center it, in canvas pixels
+	// The lines below the banners are set in the body font, the titles in the title font
+	bodyFamily: "sans-serif",
+	titleFamily: "sans-serif",
+	textMetrics: null as { body: FontMetrics; title: FontMetrics } | null, // empty until the fonts have loaded
+	fontSize: 0, // of the lines, in canvas pixels, set once the fonts have loaded
+	textShift: 0, // moves HTML lines to where the canvas would center them, in canvas pixels
+	titleShift: 0, // the same for titles, per pixel of their font size
+	remPixels: 16, // the root font size, which grows with the browser's default font size
+
+	introAt: null as number | null, // when the blocks of the homepage began to build up
+	soundOff: false, // whether the visitor has switched the sound off
+
+	// The line bar: its number of lines eases toward the target
+	barCount: 0,
+	wanderTime: 0, // clock of the rise and fall on a touch screen, in seconds
+	fingerX: null as number | null, // where a finger touches the screen, in CSS pixels
+	fingerY: null as number | null,
 
 	// Position of a mouse or pen, or null while it is outside the window
 	pointerX: null as number | null,
@@ -75,7 +103,6 @@ export const state = {
 	press: null as { x: number; y: number; lastX: number } | null,
 	dragged: false, // whether the current or last press became a drag
 	lastFrame: null as number | null,
-	holdLeft: 0, // seconds for which the rows still stay as they opened
 
 	photo: null as HTMLImageElement | null,
 	duotone: null as HTMLCanvasElement | null,

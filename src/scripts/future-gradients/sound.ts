@@ -138,12 +138,19 @@ const distortion = Float32Array.from({ length: 1025 }, (_, n) =>
 	Math.tanh(BURST_GRIT * (n / 512 - 1)),
 );
 
-// A burst of the given length, starting at the given time of the audio clock
-function playBurst({ context, noise, power }: Chain, time: number, duration: number) {
+// A burst of the given length, starting at the given time of the audio clock.
+// Reversed, it plays as if the tape ran backwards: the pitch rises instead of
+// falling, and the hits swell in from silence, growing louder, and break off.
+function playBurst(
+	{ context, noise, power }: Chain,
+	time: number,
+	duration: number,
+	reversed = false,
+) {
 	const end = time + duration;
 	const falling = (param: AudioParam, from: number) => {
-		param.setValueAtTime(from, time);
-		param.exponentialRampToValueAtTime(from * BURST_FALL, end);
+		param.setValueAtTime(reversed ? from * BURST_FALL : from, time);
+		param.exponentialRampToValueAtTime(reversed ? from : from * BURST_FALL, end);
 	};
 	const lowpass = (frequency: number, q: number) => {
 		const filter = context.createBiquadFilter();
@@ -187,15 +194,27 @@ function playBurst({ context, noise, power }: Chain, time: number, duration: num
 	// The hits: each starts abruptly, holds and breaks off, quieter than the last
 	const hits = level(0);
 	const step = duration / BURST_HITS;
+	const quiet = BURST_VOLUME * 0.05;
 	for (let k = 0; k < BURST_HITS; k++) {
 		const start = time + k * step;
-		const loudness = BURST_VOLUME * (1 - (0.7 * k) / BURST_HITS);
-		hits.gain.setValueAtTime(k === 0 ? 0 : BURST_VOLUME * 0.05, start);
-		hits.gain.linearRampToValueAtTime(loudness, start + 0.004);
-		hits.gain.setValueAtTime(loudness, start + step * 0.5);
-		hits.gain.linearRampToValueAtTime(BURST_VOLUME * 0.05, start + step * 0.65);
+		if (reversed) {
+			// Each hit mirrored in time: it fades in slowly and stops abruptly,
+			// the last one the loudest
+			const loudness = BURST_VOLUME * (1 - (0.7 * (BURST_HITS - 1 - k)) / BURST_HITS);
+			hits.gain.setValueAtTime(k === 0 ? 0 : quiet, start);
+			hits.gain.setValueAtTime(quiet, start + step * 0.35);
+			hits.gain.linearRampToValueAtTime(loudness, start + step * 0.5);
+			hits.gain.setValueAtTime(loudness, start + step * 0.996);
+			hits.gain.linearRampToValueAtTime(k === BURST_HITS - 1 ? 0 : quiet, start + step);
+		} else {
+			const loudness = BURST_VOLUME * (1 - (0.7 * k) / BURST_HITS);
+			hits.gain.setValueAtTime(k === 0 ? 0 : quiet, start);
+			hits.gain.linearRampToValueAtTime(loudness, start + 0.004);
+			hits.gain.setValueAtTime(loudness, start + step * 0.5);
+			hits.gain.linearRampToValueAtTime(quiet, start + step * 0.65);
+		}
 	}
-	hits.gain.linearRampToValueAtTime(0, end);
+	if (!reversed) hits.gain.linearRampToValueAtTime(0, end);
 
 	together.connect(grit).connect(lowpass(1400, 1)).connect(hits).connect(power);
 	for (const source of [...voices, rumble]) {
@@ -206,7 +225,7 @@ function playBurst({ context, noise, power }: Chain, time: number, duration: num
 
 let context: AudioContext | null = null;
 let chain: Chain | null = null;
-let wanted = false; // whether the user has switched the sound on
+let wanted = false; // whether the sound is switched on
 let onChange = () => {};
 
 const running = () => wanted && context?.state === "running";
@@ -257,8 +276,9 @@ export const Sound = {
 		if (running() && chain) apply(chain, shape(sample, jolt), chain.context.currentTime);
 	},
 
-	burst(duration: number) {
-		if (running() && chain) playBurst(chain, chain.context.currentTime, duration);
+	/** reversed: as if played backwards, for closing */
+	burst(duration: number, reversed = false) {
+		if (running() && chain) playBurst(chain, chain.context.currentTime, duration, reversed);
 	},
 
 	set onChange(handler: () => void) {

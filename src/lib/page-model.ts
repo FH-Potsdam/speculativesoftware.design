@@ -28,6 +28,12 @@ export interface PageText {
 	id: string;
 	column: number;
 	lastColumn?: number;
+	/** Homepage blocks: the last column the title may reach on the desktop */
+	titleLast?: number;
+	/** Homepage blocks: where the block starts on a phone, as a share of the width */
+	mobileInset?: number;
+	/** The exhibition title, set larger than the other blocks */
+	isTitle?: boolean;
 	text: string;
 	href?: string;
 	lines?: Line[];
@@ -40,7 +46,10 @@ export interface PageModel {
 	heading: string;
 	/** Texts of the first text row; the homepage has none */
 	header: PageText[];
-	/** Texts of the middle text row */
+	/**
+	 * Texts of the middle text row. On the homepage, each is a block of its own,
+	 * stacked from top to bottom in this order.
+	 */
 	main: PageText[];
 	/** Image shown in blue and white on participant pages */
 	image?: string;
@@ -64,34 +73,44 @@ export function homeModel(participants: ParticipantLink[]): PageModel {
 	// The names stand in three lists side by side
 	const perList = Math.ceil(links.length / 3);
 
+	// Blocks stacked near the bottom of the screen, each starting at its own place.
+	// Their lines start where the letters of their title start.
 	return {
 		kind: "home",
 		heading: site.title,
 		header: [],
 		main: [
 			{
-				id: "dates",
-				column: 1,
-				text: exhibition.dates,
-				lines: exhibition.venue,
-			},
-			{
 				id: "exhibition",
-				column: 2,
+				column: 1,
 				lastColumn: 6,
+				titleLast: 9,
+				mobileInset: 0,
+				isTitle: true,
 				text: exhibition.title,
 				lines: [exhibition.description],
 			},
 			{
-				id: "studio",
+				id: "dates",
 				column: 7,
-				lastColumn: 11,
+				lastColumn: 9,
+				titleLast: 12,
+				mobileInset: 0.28,
+				text: exhibition.dates,
+				lines: exhibition.venue,
+			},
+			{
+				id: "studio",
+				column: 4,
+				lastColumn: 9,
+				titleLast: 12,
+				mobileInset: 0.12,
 				text: studio.title,
 				lines: [studio.description, ""],
 				lists: [
-					{ column: 7, lastColumn: 8, lines: links.slice(0, perList) },
-					{ column: 9, lastColumn: 10, lines: links.slice(perList, 2 * perList) },
-					{ column: 11, lastColumn: 12, lines: links.slice(2 * perList) },
+					{ column: 4, lastColumn: 5, lines: links.slice(0, perList) },
+					{ column: 6, lastColumn: 7, lines: links.slice(perList, 2 * perList) },
+					{ column: 8, lastColumn: 9, lines: links.slice(2 * perList) },
 				],
 			},
 		],

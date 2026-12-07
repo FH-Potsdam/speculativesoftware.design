@@ -15,14 +15,12 @@ import {
 	EDGE_REACH,
 	INVERT_FADE,
 	MAX_ROWS,
-	OPENING_BAND,
-	OPENING_HOLD,
 	SOUND_KEY,
-	TEXT_WEIGHT,
 	TOUCH_DRAG_THRESHOLD,
 } from "./config";
 import { advanceRow, createGradient, strengthAt } from "./gradient";
 import {
+	bodyFont,
 	createLayout,
 	gradientIndex,
 	isImageRow,
@@ -30,6 +28,7 @@ import {
 	isTallRow,
 	isTextRow,
 	measureFont,
+	onBlock,
 	openAmount,
 	pickUnitCount,
 	rowAt,
@@ -37,10 +36,14 @@ import {
 	rowTop,
 	setPage,
 	setUnitCount,
+	stripeIndex,
+	textRowUnits,
+	titleFont,
 	updateShifts,
 } from "./layout";
 import { finePointer, mobileFormat, reducedMotion } from "./media";
 import {
+	barTarget,
 	drawAll,
 	drawGradientRows,
 	drawImageArea,
@@ -50,6 +53,7 @@ import {
 	inversionLevel,
 	rowInversion,
 	showHorizontalLine,
+	updateBar,
 } from "./render";
 import { Sound, type SoundSample } from "./sound";
 import { secondsSince, state, view, type Section } from "./state";
@@ -58,15 +62,22 @@ import {
 	attachTextLayer,
 	collectText,
 	measureSections,
+	measureTitles,
 	syncPanels,
+	updateSoundLabel,
 } from "./text-layer";
 
 // --- Animation of sections and inversion -------------------------------------
 
-// What lies under the cursor, as the sound needs it, or null away from the gradients
+// What lies under the cursor, as the sound needs it, or null away from the gradients.
+// On a touch screen the finger takes the cursor's place; without it there is only
+// the soft noise of the neutral sound.
 function soundSample(): SoundSample | null {
-	if (state.pointerY === null || state.pointerX === null) return null;
-	const i = rowAt(state.pointerY);
+	const touch = state.fingerX !== null;
+	const pointX = touch ? state.fingerX : state.pointerX;
+	const pointY = touch ? state.fingerY : state.pointerY;
+	if (pointX === null || pointY === null || (state.isMobile && !touch)) return null;
+	const i = rowAt(pointY);
 	if (i < 0 || isTextRow(i) || isImageRow(i)) return null;
 
 	const row = state.rows[gradientIndex(i)]!;
@@ -75,7 +86,7 @@ function soundSample(): SoundSample | null {
 		const color = strengthAt(row, Math.max(0, Math.min(1, position)), state.scrolled);
 		return color + level * (1 - 2 * color);
 	};
-	const x = state.pointerX / view.canvas.clientWidth;
+	const x = pointX / view.canvas.clientWidth;
 	return {
 		strength: at(x),
 		edge: Math.min(1, Math.abs(at(x + EDGE_REACH) - at(x - EDGE_REACH)) / EDGE_CONTRAST),
@@ -112,10 +123,17 @@ function setOpen(section: Section, open: boolean) {
 
 // Clicking a text row inverts all gradient rows. A text row with a section also
 // opens or closes it; a click anywhere outside of an open section closes it.
-function activateRow(i: number) {
-	if (isTextRow(i)) {
+// Beside a block of the homepage, a click renews the gradients behind it instead.
+// Opening plays the burst, closing plays it backwards.
+function activateRow(i: number, onText = true) {
+	const onRow = isTextRow(i) && onText;
+	const wasOpen = state.sections.some(({ open }) => open);
+	if (onRow) {
 		state.invertedAt = performance.now();
-		Sound.burst(INVERT_FADE);
+	} else if (isTextRow(i)) {
+		for (let j = 0; j < textRowUnits(i); j++) {
+			state.rows[stripeIndex(i, j)] = createGradient(state.scrolled);
+		}
 	} else if (!state.isParticipantPage || isTallRow(i)) {
 		// Clicking a gradient row gives it a new random gradient
 		state.rows[gradientIndex(i)] = createGradient(state.scrolled);
@@ -123,11 +141,14 @@ function activateRow(i: number) {
 
 	let moving = false;
 	for (const section of state.sections) {
-		if (setOpen(section, section.row() === i && !section.open)) moving = true;
+		if (setOpen(section, onRow && section.row() === i && !section.open)) moving = true;
 	}
 	if (moving) syncPanels();
+	const closing = wasOpen && !state.sections.some(({ open }) => open);
+	if (closing) Sound.burst(INVERT_FADE, true);
+	else if (onRow) Sound.burst(INVERT_FADE);
 
-	if (moving || isTextRow(i)) {
+	if (moving || onRow) {
 		restartAnimation();
 	} else {
 		drawRow(i);
@@ -142,37 +163,52 @@ function closeSections() {
 	}
 	if (!moving) return;
 	syncPanels();
+	Sound.burst(INVERT_FADE, true);
 	restartAnimation();
 }
 
 // --- Sound ------------------------------------------------------------------
 
-// The choice is remembered, so that it also holds after a reload
-const soundChosen = () => sessionStorage.getItem(SOUND_KEY) === "on";
+// The sound is on unless the visitor has switched it off. The choice is
+// remembered, so that it also holds after a reload. Without storage, as some
+// private modes have it, it holds until then.
+try {
+	state.soundOff = sessionStorage.getItem(SOUND_KEY) === "off";
+} catch {}
 
 function toggleSound() {
-	const on = !Sound.playing;
-	sessionStorage.setItem(SOUND_KEY, on ? "on" : "off");
-	if (on) Sound.start();
-	else Sound.stop();
+	state.soundOff = !state.soundOff;
+	try {
+		sessionStorage.setItem(SOUND_KEY, state.soundOff ? "off" : "on");
+	} catch {}
+	if (state.soundOff) Sound.stop();
+	else Sound.start();
+	// The sound text changes at once, even before the sound can be heard
+	updateSoundLabel();
+	updateLayout();
 }
 
-// After a reload the sound carries on. A browser that only allows this after a
-// click or key press gets it with the visitor's next one.
+// The sound starts as the page opens. A browser only lets it be heard after a
+// click, tap or key press, so it starts with the visitor's first one.
 function resumeSound(event?: Event) {
 	const target = event?.target as Element | null | undefined;
 	if (target?.closest?.("[data-sound]")) return;
-	if (!state.isMobile && soundChosen() && !Sound.playing) Sound.start();
+	if (!state.soundOff && !Sound.playing) Sound.start();
 }
 
 // --- Layout -----------------------------------------------------------------
 
-// Recalculates the type and the sections and redraws everything
+// Recalculates the type, the heights of the text rows and the sections, and
+// redraws everything
 function updateLayout() {
 	if (state.textMetrics) {
 		createLayout(state.textMetrics);
 		applyTypography();
+		measureTitles();
+		setUnitCount(state.unitCount); // the text rows may have changed height
 		measureSections();
+		// A page shown after the fonts have loaded builds up its blocks right away
+		state.introAt ??= performance.now();
 	}
 	updateShifts();
 	drawAll();
@@ -188,10 +224,9 @@ function resize() {
 		setPage(state.model, mobileFormat.matches);
 		collectText();
 	}
-	const remPixels = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-	setUnitCount(pickUnitCount(canvas.height, canvas.clientHeight, remPixels));
+	state.remPixels = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+	setUnitCount(pickUnitCount(canvas.height, canvas.clientHeight, state.remPixels));
 	updateLayout();
-	if (state.isMobile && Sound.playing) Sound.stop(); // the mobile format has no sound
 }
 
 function loadPhoto(src: string | undefined) {
@@ -209,18 +244,17 @@ function loadPhoto(src: string | undefined) {
 }
 
 // Shows a page as if newly opened: new gradients, nothing scrolled, opened or
-// inverted. The homepage begins with its opening state, unless reduced motion
-// is preferred, as the opening is a movement of its own.
+// inverted. The blocks of the homepage build up once the fonts have loaded, and
+// the bar counts up its lines; with reduced motion, both are there at once.
 function showPage(model: PageModel) {
 	setPage(model, mobileFormat.matches);
 	cancelAnimationFrame(state.animationFrame);
 	state.invertedAt = -Infinity;
 	state.scrolled = 0;
-	const opening = model.kind === "home" && !reducedMotion.matches;
-	state.rows = Array.from({ length: MAX_ROWS }, () =>
-		createGradient(0, opening ? OPENING_BAND : undefined),
-	);
-	state.holdLeft = opening ? OPENING_HOLD : 0;
+	// Gradients for the rows, then for the stripes behind the blocks of the homepage
+	state.rows = Array.from({ length: 2 * MAX_ROWS }, () => createGradient(0));
+	state.introAt = null;
+	state.barCount = reducedMotion.matches ? barTarget() : 0;
 	state.lastFrame = null; // time starts afresh with the new page
 	loadPhoto(model.image);
 	collectText();
@@ -242,17 +276,13 @@ function evolve(time: number) {
 	// Seconds since the last frame, counted as one at most
 	const gap = state.lastFrame === null ? 0 : Math.min((time - state.lastFrame) / 1000, 1);
 	state.lastFrame = time;
-	// Time spent holding the opening state does not move or change the rows. It
-	// follows the clock even if frames come slowly, but stands still while the
-	// page is out of sight.
-	const held = Math.min(state.holdLeft, gap);
-	state.holdLeft -= held;
 	// After a long gap, as when switching tabs, the rows must not jump
-	const seconds = reducedMotion.matches ? 0 : Math.min(gap - held, 0.1);
-	if (seconds > 0) {
+	const seconds = Math.min(gap, 0.1);
+	if (!reducedMotion.matches && seconds > 0) {
 		for (const row of state.rows) advanceRow(row, seconds);
 		if (!userIsScrolling()) state.scrolled += AUTO_SPEED * seconds;
 	}
+	updateBar(seconds);
 	drawGradientRows();
 	updateSound();
 }
@@ -326,9 +356,19 @@ function listen() {
 		const target = event.target as Element;
 		if (event.button !== 0 || !state.model || target.closest(".panel, a")) return;
 		state.press = { x: event.clientX, y: event.clientY, lastX: event.clientX };
+		// A finger on the screen sets the number of the bar's lines and makes the
+		// sound follow the gradient under it
+		if (event.pointerType === "touch") {
+			state.fingerX = event.clientX;
+			state.fingerY = event.clientY;
+		}
 	});
 
 	window.addEventListener("pointermove", (event) => {
+		if (event.pointerType === "touch" && state.fingerX !== null) {
+			state.fingerX = event.clientX;
+			state.fingerY = event.clientY;
+		}
 		const { press } = state;
 		if (!press) return;
 		if (!(event.buttons & 1)) {
@@ -344,6 +384,7 @@ function listen() {
 
 	const release = () => {
 		state.press = null;
+		state.fingerX = state.fingerY = null;
 	};
 	window.addEventListener("pointerup", release);
 	window.addEventListener("pointercancel", release);
@@ -351,20 +392,21 @@ function listen() {
 	canvas.addEventListener("click", (event) => {
 		if (state.dragged || !state.model) return; // the end of a drag is not a click
 		const i = rowAt(event.clientY);
-		if (i >= 0) activateRow(i); // -1 is inside an information section
+		if (i >= 0) activateRow(i, onBlock(i, event.clientX)); // -1 is inside an information section
 	});
 
 	window.addEventListener("resize", resize);
 	reducedMotion.addEventListener("change", () => state.model && restartAnimation());
 
 	window.addEventListener("pointerup", resumeSound);
+	window.addEventListener("touchend", resumeSound); // what some phones need to allow it
 	window.addEventListener("keydown", resumeSound);
 
 	// Returning with the back button can show a page as it was left
 	window.addEventListener("pageshow", (event) => {
 		if (!event.persisted) return;
-		if (soundChosen() && !state.isMobile) Sound.start();
-		else Sound.stop();
+		if (state.soundOff) Sound.stop();
+		else Sound.start();
 	});
 }
 
@@ -400,7 +442,6 @@ function start() {
 	Object.assign(view, { canvas, ctx, crossH, crossV });
 
 	listen();
-	Sound.onChange = drawAll; // the sound text changes with it
 	document.addEventListener("astro:page-load", onPageLoad);
 	// The swap of a navigation replaces the attributes of <html>
 	document.addEventListener("astro:after-swap", () => {
@@ -410,14 +451,20 @@ function start() {
 	});
 	requestAnimationFrame(evolve);
 
-	state.fontFamily =
-		getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() ||
-		"sans-serif";
-	void document.fonts.load(`${TEXT_WEIGHT} 100px ${state.fontFamily}`).then(() => {
-		// Letters from which the font size is derived, the same on every page
-		state.textMetrics = measureFont([exhibition.dates, exhibition.title, studio.title].join(""));
-		updateLayout();
-	});
+	const style = getComputedStyle(document.documentElement);
+	state.bodyFamily = style.getPropertyValue("--font-display").trim() || "sans-serif";
+	state.titleFamily = style.getPropertyValue("--font-title").trim() || "sans-serif";
+	void Promise.all([document.fonts.load(bodyFont(100)), document.fonts.load(titleFont(100))]).then(
+		() => {
+			// Letters from which the font sizes are derived, the same on every page
+			const sample = [exhibition.dates, exhibition.title, studio.title].join("");
+			state.textMetrics = {
+				body: measureFont(bodyFont, sample),
+				title: measureFont(titleFont, sample),
+			};
+			updateLayout();
+		},
+	);
 	resumeSound();
 }
 
