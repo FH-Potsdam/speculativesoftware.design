@@ -1,0 +1,246 @@
+---
+// TEMPORARY performance test: canvas vs. DOM/CSS rendering of the gradient rows.
+// Open /spike/gradients?mode=canvas or ?mode=dom (optional: &rows=82).
+// Delete this file before merging.
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>Spike: gradient rows</title>
+		<style is:global>
+			html,
+			body {
+				margin: 0;
+				height: 100%;
+				overflow: hidden;
+				background: #fff;
+			}
+			#stage {
+				position: fixed;
+				inset: 0;
+				height: 100dvh;
+			}
+			#stage canvas {
+				display: block;
+				width: 100%;
+				height: 100%;
+			}
+			.row {
+				height: calc(100% / var(--rows));
+				contain: strict;
+			}
+			#stats {
+				position: fixed;
+				z-index: 1;
+				top: 8px;
+				left: 8px;
+				padding: 6px 8px;
+				background: #000;
+				color: #0f0;
+				font: 12px/1.4 ui-monospace, monospace;
+				white-space: pre;
+			}
+			nav {
+				position: fixed;
+				z-index: 1;
+				top: 8px;
+				right: 8px;
+				display: flex;
+				gap: 8px;
+				font: 14px system-ui;
+			}
+			nav a {
+				padding: 6px 10px;
+				background: #000;
+				color: #fff;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="stage"></div>
+		<pre id="stats">measuring…</pre>
+		<nav><a href="?mode=canvas">canvas</a><a href="?mode=dom">dom</a><a href="?mode=dom-lite">dom-lite</a></nav>
+		<script>
+			import {
+				advanceRow,
+				createGradient,
+				visibleCenters,
+				type Gradient,
+			} from "../../scripts/future-gradients/gradient";
+
+			const params = new URLSearchParams(location.search);
+			const requested = params.get("mode");
+			const mode = requested === "dom" || requested === "dom-lite" ? requested : "canvas";
+			// dom-lite: shorter strings (rounded numbers) and no update for unchanged rows
+			const lite = mode === "dom-lite";
+			const round = (x: number) => (lite ? Math.round(x * 100) / 100 : x);
+			const rowCount = Number(params.get("rows") ?? 82);
+			const stage = document.getElementById("stage")!;
+			const statsEl = document.getElementById("stats")!;
+			stage.style.setProperty("--rows", String(rowCount));
+
+			const AUTO_SPEED = 0.06;
+			let scrolled = 0;
+			const rows: Gradient[] = Array.from({ length: rowCount }, () => createGradient(0));
+
+			const blueAt = (opacity: number, alpha = 1) => {
+				const v = Math.round(255 * (1 - opacity));
+				return `rgba(${v}, ${v}, 255, ${alpha})`;
+			};
+
+			// --- Canvas renderer (as in render.ts) ---
+			let draw: () => void;
+			if (mode === "canvas") {
+				const canvas = document.createElement("canvas");
+				stage.append(canvas);
+				const ctx = canvas.getContext("2d")!;
+				const resize = () => {
+					canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
+					canvas.height = Math.round(canvas.clientHeight * devicePixelRatio);
+				};
+				addEventListener("resize", resize);
+				resize();
+				draw = () => {
+					const { width, height } = canvas;
+					rows.forEach((row, i) => {
+						const top = Math.round((i * height) / rowCount);
+						const h = Math.round(((i + 1) * height) / rowCount) - top;
+						ctx.fillStyle = blueAt(row.background.value);
+						ctx.fillRect(0, top, width, h);
+						for (const band of row.bands) {
+							const presence = band.presence.value;
+							if (presence === 0) continue;
+							const halfWidth = band.halfWidth.value;
+							const solid = band.solidShare.value;
+							const edge = blueAt(band.strength.value, 0);
+							const middle = blueAt(band.strength.value, presence);
+							for (const center of visibleCenters(row, band.center.value, halfWidth, scrolled)) {
+								const left = (center - halfWidth) * width;
+								const w = 2 * halfWidth * width;
+								const g = ctx.createLinearGradient(left, 0, left + w, 0);
+								g.addColorStop(0, edge);
+								g.addColorStop((1 - solid) / 2, middle);
+								g.addColorStop((1 + solid) / 2, middle);
+								g.addColorStop(1, edge);
+								ctx.fillStyle = g;
+								ctx.fillRect(left, top, w, h);
+							}
+						}
+					});
+				};
+			} else {
+				// --- DOM renderer: one element per row, CSS gradient layers ---
+				const elements = rows.map(() => {
+					const el = document.createElement("div");
+					el.className = "row";
+					stage.append(el);
+					return el;
+				});
+				const previous: string[] = [];
+				draw = () => {
+					rows.forEach((row, i) => {
+						const layers: string[] = [];
+						// The first band is drawn last in canvas, so it is the topmost layer: reverse
+						for (const band of [...row.bands].reverse()) {
+							const presence = band.presence.value;
+							if (presence === 0) continue;
+							const halfWidth = band.halfWidth.value;
+							const solid = band.solidShare.value;
+							const edge = blueAt(band.strength.value, 0);
+							const middle = blueAt(band.strength.value, lite ? Math.round(presence * 100) / 100 : presence);
+							const a = round(((1 - solid) / 2) * 100);
+							const b = round(((1 + solid) / 2) * 100);
+							for (const center of visibleCenters(row, band.center.value, halfWidth, scrolled)) {
+								const left = round((center - halfWidth) * 100);
+								const w = round(2 * halfWidth * 100);
+								layers.push(
+									`linear-gradient(90deg, ${edge}, ${middle} ${a}%, ${middle} ${b}%, ${edge}) ${left}vw 0 / ${w}vw 100% no-repeat`,
+								);
+							}
+						}
+						layers.push(blueAt(row.background.value));
+						const value = layers.join(", ");
+						if (lite && previous[i] === value) return;
+						previous[i] = value;
+						elements[i]!.style.background = value;
+					});
+				};
+			}
+
+			// --- Loop and measurement ---
+			// Two sets of samples: the overlay's (every 2 s) and a run's (reset by Playwright)
+			const sets = [0, 1].map(() => ({ intervals: [] as number[], scripts: [] as number[], mains: [] as number[], startedAt: performance.now() }));
+			let last: number | null = null;
+			const channel = new MessageChannel();
+			channel.port1.onmessage = ({ data }) => {
+				const total = performance.now() - (data as number);
+				for (const set of sets) set.mains.push(total);
+			};
+
+			function frame(time: number) {
+				requestAnimationFrame(frame);
+				const gap = last === null ? 0 : Math.min((time - last) / 1000, 0.1);
+				if (last !== null) for (const set of sets) set.intervals.push(time - last);
+				last = time;
+				const t0 = performance.now();
+				for (const row of rows) advanceRow(row, gap);
+				scrolled += AUTO_SPEED * gap;
+				draw();
+				const spent = performance.now() - t0;
+				for (const set of sets) set.scripts.push(spent);
+				// Arrives after the browser's style, layout and paint of this frame
+				channel.port2.postMessage(t0);
+			}
+			requestAnimationFrame(frame);
+
+			const percentile = (values: number[], p: number) => {
+				const sorted = [...values].sort((x, y) => x - y);
+				return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0;
+			};
+
+			function summary(which = 1) {
+				const { intervals, scripts: scriptTimes, mains, startedAt } = sets[which]!;
+				const seconds = (performance.now() - startedAt) / 1000;
+				const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / (v.length || 1);
+				return {
+					mode,
+					rows: rowCount,
+					viewport: `${innerWidth}x${innerHeight}@${devicePixelRatio}`,
+					fps: intervals.length / seconds,
+					frameP50: percentile(intervals, 0.5),
+					frameP95: percentile(intervals, 0.95),
+					longFrames: intervals.filter((x) => x > 25).length / (intervals.length || 1),
+					scriptMean: mean(scriptTimes),
+					scriptP95: percentile(scriptTimes, 0.95),
+					mainMean: mean(mains),
+					mainP95: percentile(mains, 0.95),
+				};
+			}
+
+			function reset(which = 1) {
+				const set = sets[which]!;
+				set.intervals.length = 0;
+				set.scripts.length = 0;
+				set.mains.length = 0;
+				set.startedAt = performance.now();
+			}
+
+			Object.assign(window, { spike: { summary, reset } });
+
+			setInterval(() => {
+				const s = summary(0);
+				statsEl.textContent =
+					`${s.mode}  ${s.rows} rows  ${s.viewport}\n` +
+					`fps ${s.fps.toFixed(1)}  frame p50 ${s.frameP50.toFixed(1)}ms  p95 ${s.frameP95.toFixed(1)}ms\n` +
+					`long frames (>25ms) ${(s.longFrames * 100).toFixed(1)}%\n` +
+					`script mean ${s.scriptMean.toFixed(2)}ms  p95 ${s.scriptP95.toFixed(2)}ms\n` +
+					`main thread mean ${s.mainMean.toFixed(2)}ms  p95 ${s.mainP95.toFixed(2)}ms`;
+				reset(0);
+			}, 2000);
+		</script>
+	</body>
+</html>

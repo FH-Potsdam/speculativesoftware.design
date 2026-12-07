@@ -1,0 +1,48 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getImage } from "astro:assets";
+import { getCollection, type CollectionEntry } from "astro:content";
+import switchboard from "../../assets/images/switchboard.jpg";
+import PageContent from "../../components/PageContent.astro";
+import { site } from "../../data/site";
+import DefaultLayout from "../../layouts/default.astro";
+import { participantModel } from "../../lib/page-model";
+
+export const getStaticPaths = (async () => {
+	const participants = await getCollection("participants");
+	return participants.map((participant) => ({
+		params: { slug: participant.id },
+		props: { participant },
+	}));
+}) satisfies GetStaticPaths;
+
+interface Props {
+	participant: CollectionEntry<"participants">;
+}
+
+const { data } = Astro.props.participant;
+
+// The canvas turns the photo blue and white and scales it to the screen, so
+// one version serves every window. Compression artifacts hardly show in two
+// colors, which allows a low quality.
+const image = await getImage({
+	src: data.image ?? switchboard,
+	format: "webp",
+	quality: 65,
+});
+
+const model = participantModel({
+	name: data.name,
+	about: data.about,
+	artifactTitle: data.artifactTitle,
+	artifactDescription: data.artifactDescription,
+	image: image.src,
+});
+---
+
+<DefaultLayout
+	title={`${data.name} – ${site.title}`}
+	description={`${data.artifactTitle} by ${data.name}, exhibited at ${site.title}.`}
+>
+	<PageContent model={model} />
+</DefaultLayout>

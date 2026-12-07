@@ -1,20 +1,48 @@
 ---
-const title = Astro.props.title;
+import { Font } from "astro:assets";
+import { ClientRouter } from "astro:transitions";
 import "../styles/globals.css";
+
+interface Props {
+	title: string;
+	description: string;
+}
+
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" transition:animate="none">
 	<head>
 		<meta charset="UTF-8" />
-		<meta
-			name="viewport"
-			content="width=device-width, initial-scale=1.0"
-		/>
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<meta name="theme-color" content="#0000ff" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<Font cssVariable="--font-display" preload />
+		<!-- Before the first paint: the canvas version replaces the plain HTML version -->
+		<script is:inline>
+			document.documentElement.classList.add("js");
+		</script>
+		<ClientRouter />
 	</head>
 	<body>
+		<!-- Persists across navigations, so the animation and the sound carry on -->
+		<div class="stage" transition:persist="stage" aria-hidden="true">
+			<canvas class="stage__canvas" data-stage-canvas></canvas>
+			<div class="stage__cross stage__cross--h" data-cross-h></div>
+			<div class="stage__cross stage__cross--v" data-cross-v></div>
+		</div>
 		<slot />
+		<script>
+			import "../scripts/future-gradients/main";
+		</script>
 	</body>
 </html>

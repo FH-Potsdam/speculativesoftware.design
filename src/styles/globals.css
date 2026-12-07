@@ -1,19 +1,16 @@
-@font-face {
-	font-family: "Geist Pixel";
-	src: url("/assets/fonts/GeistPixel-Regular-VariableFont_ELSH.ttf")
-		format("truetype");
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-
 /* reset.css derived from https://www.joshwcomeau.com/css/custom-css-reset/ */
 /* on using layers in reset https://www.mayank.co/blog/css-reset-layer */
+@layer reset, base, page;
+
 @layer reset {
 	*,
 	*::before,
 	*::after {
 		box-sizing: border-box;
+	}
+	/* Hidden stays hidden, whatever display a component sets */
+	[hidden]:not([hidden="until-found"]) {
+		display: none !important;
 	}
 	* {
 		margin: 0;
@@ -50,16 +47,210 @@
 }
 
 @layer base {
-	html {
-		font-size: 110%;
+	:root {
+		--blue: #0000ff;
+		--white: #ffffff;
+		--cross-width: 2px;
+		color-scheme: light;
 	}
 	html,
 	body {
 		height: 100%;
 	}
 	body {
-		/* Humanist */
-		font-family: "Geist Pixel", monospace;
-		font-weight: normal;
+		background-color: var(--white);
+		color: var(--blue);
+		font-family: var(--font-display);
+		font-weight: 600;
+		/* Keeps the fallback font the size of BDO Grotesk while it loads */
+		font-size-adjust: from-font;
+	}
+	a {
+		color: inherit;
+		text-underline-offset: 0.2em;
+	}
+	:focus-visible {
+		outline: var(--cross-width) solid var(--blue);
+		outline-offset: 2px;
+	}
+}
+
+/* Without JavaScript: the content as a plain, readable page */
+@layer page {
+	.stage {
+		display: none;
+	}
+
+	.content {
+		display: grid;
+		gap: 2rem;
+		max-width: 42rem;
+		padding: 1.5rem;
+	}
+
+	.content__heading {
+		font-size: 2rem;
+		line-height: 1.1;
+	}
+
+	.item {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.item__heading {
+		font-size: 1.25rem;
+		line-height: 1.2;
+	}
+
+	.toggle {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		text-align: start;
+	}
+
+	.panel {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.panel__links {
+		padding-inline-start: 1.25rem;
+	}
+}
+
+/* With JavaScript: the canvas shows the page, and the HTML lies invisibly over it */
+@layer page {
+	.js,
+	.js body {
+		overflow: hidden;
+		overscroll-behavior: none;
+		-webkit-user-select: none;
+		user-select: none; /* dragging must not select anything */
+	}
+
+	.js .stage {
+		display: block;
+		position: fixed;
+		inset: 0;
+	}
+
+	.stage__canvas {
+		width: 100vw;
+		height: 100vh;
+		height: 100dvh; /* what a phone shows between the browser's bars */
+		touch-action: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* Cross cursor */
+	.stage__cross {
+		position: fixed;
+		z-index: 2;
+		top: 0;
+		left: 0;
+		background: var(--blue);
+		pointer-events: none;
+		visibility: hidden;
+	}
+
+	.stage__cross--h {
+		width: 100vw;
+		height: var(--cross-width);
+		margin-top: calc(var(--cross-width) / -2);
+	}
+
+	.stage__cross--v {
+		width: var(--cross-width);
+		height: 100dvh;
+		margin-left: calc(var(--cross-width) / -2);
+	}
+
+	/* Only a mouse or pen in the desktop format gets the cross instead of the cursor */
+	@media (hover: hover) and (pointer: fine) {
+		.js[data-format="desktop"],
+		.js[data-format="desktop"] .control {
+			cursor: none;
+		}
+	}
+
+	@media not ((hover: hover) and (pointer: fine)) {
+		.stage__cross {
+			display: none;
+		}
+	}
+
+	[data-format="mobile"] .stage__cross {
+		display: none;
+	}
+
+	.js .content {
+		display: block;
+		position: fixed;
+		z-index: 1;
+		inset: 0;
+		max-width: none;
+		padding: 0;
+		/* Clicks reach the canvas, except on links and the sound button */
+		pointer-events: none;
+	}
+
+	/* Read by assistive technology, painted by the canvas */
+	.js .content__heading,
+	.js .panel p {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.js .item__heading,
+	.js .panel__links,
+	.js .panel__links li {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: inherit;
+	}
+
+	/* Placed exactly over its text on the canvas by controls.ts */
+	.js .control {
+		position: fixed;
+		top: 0;
+		left: 0;
+		width: 0;
+		height: 0;
+		padding: 0;
+		border: 0;
+		overflow: hidden;
+		background: transparent;
+		color: transparent;
+		white-space: nowrap;
+		text-decoration: none;
+		pointer-events: none;
+	}
+
+	.js a.control,
+	.js .sound {
+		pointer-events: auto;
+	}
+
+	.js .control:focus-visible {
+		outline-offset: 0;
+	}
+
+	/* The text stays invisible when the system enforces its own colors */
+	@media (forced-colors: active) {
+		.js .control {
+			forced-color-adjust: none;
+			color: transparent;
+		}
+		.js .control:focus-visible {
+			outline-color: Highlight;
+		}
 	}
 }

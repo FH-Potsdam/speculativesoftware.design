@@ -1,0 +1,97 @@
+---
+// The content of a page as semantic HTML. Without JavaScript it is the page
+// itself; with JavaScript it is laid over the canvas, invisible except for the
+// focus outlines, so that it stays usable by keyboard, screen readers, voice
+// control, translation and search engines.
+import { PLACEHOLDER_TEXT, type Line, type PageModel } from "../lib/page-model";
+
+interface Props {
+	model: PageModel;
+}
+
+const { model } = Astro.props;
+
+type Inline = { text: string; href?: string };
+
+// Lines become paragraphs; an empty line starts a new one
+function paragraphs(lines: Line[] = []): Inline[][] {
+	const result: Inline[][] = [[]];
+	for (const line of lines) {
+		if (line === "") result.push([]);
+		else if (typeof line === "string") result.at(-1)!.push({ text: line });
+		else if ("placeholderLines" in line) result.push([{ text: PLACEHOLDER_TEXT }], []);
+		else result.at(-1)!.push(line);
+	}
+	return result.filter((paragraph) => paragraph.length > 0);
+}
+
+const links = (model: PageModel["main"][number]) =>
+	(model.lists ?? []).flatMap(({ lines }) =>
+		lines.filter((line): line is { text: string; href: string } => typeof line === "object" && "href" in line),
+	);
+
+// Inside a <script>, "</" must not end the element early
+const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
+---
+
+<main class="content" data-page-content>
+	<h1 class="content__heading">{model.heading}</h1>
+
+	{
+		model.header.length > 0 && (
+			<nav class="content__nav" aria-label="Site">
+				{model.header.map(({ id, text, href }) => (
+					<a class="control" data-text-id={id} href={href}>
+						{text}
+					</a>
+				))}
+			</nav>
+		)
+	}
+
+	{
+		model.main.map((item) => (
+			<div class="item">
+				<h2 class="item__heading">
+					<button
+						class="control toggle"
+						type="button"
+						data-text-id={item.id}
+						data-toggle
+						aria-expanded="true"
+						aria-controls={`panel-${item.id}`}
+					>
+						{item.text}
+					</button>
+				</h2>
+				<div class="panel" id={`panel-${item.id}`}>
+					{paragraphs(item.lines).map((paragraph) => (
+						<p>
+							{paragraph.map(({ text, href }, k) => (
+								<>
+									{k > 0 && <br />}
+									{href ? <a href={href}>{text}</a> : text}
+								</>
+							))}
+						</p>
+					))}
+					{links(item).length > 0 && (
+						<ul class="panel__links">
+							{links(item).map(({ text, href }) => (
+								<li>
+									<a class="control" href={href} data-line-link>
+										{text}
+									</a>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
+			</div>
+		))
+	}
+
+	<button class="control sound" type="button" data-sound hidden>Sound: On</button>
+</main>
+
+<script type="application/json" id="page-model" set:html={modelJson} />
