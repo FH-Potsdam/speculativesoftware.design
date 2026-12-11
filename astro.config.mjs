@@ -5,6 +5,8 @@ import { defineConfig, fontProviders } from "astro/config";
 export default defineConfig({
 	site: "https://speculativesoftware.design/",
 	base: "/",
+	// The page is small: with its styles inside, it can be painted right away
+	build: { inlineStylesheets: "always" },
 	fonts: [
 		{
 			provider: fontProviders.local(),
@@ -16,6 +18,21 @@ export default defineConfig({
 					{
 						src: ["./src/assets/fonts/BDOGrotesk-DemiBold.woff2"],
 						weight: 600,
+						style: "normal",
+					},
+				],
+			},
+		},
+		{
+			provider: fontProviders.local(),
+			name: "Geist Mono",
+			cssVariable: "--font-mono",
+			fallbacks: ["monospace"],
+			options: {
+				variants: [
+					{
+						src: ["./src/assets/fonts/GeistMono-Regular.woff2"],
+						weight: 400,
 						style: "normal",
 					},
 				],

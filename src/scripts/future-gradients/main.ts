@@ -1,12 +1,8 @@
 // Future Gradients: rows of blue and white gradients that change by themselves,
-// can be scrolled sideways, and open information sections from their text rows.
-//
-// The canvas and this script persist across page navigations (Astro's
-// ClientRouter with transition:persist), so the animation and the sound carry
-// on. Each new page brings its own description (#page-model) and its HTML.
+// can be scrolled sideways, sound under the cursor or finger, and open
+// information sections from their text rows.
 
 import { exhibition, studio } from "../../data/site";
-import type { PageModel } from "../../lib/page-model";
 import {
 	AUTO_PAUSE,
 	AUTO_SPEED,
@@ -18,24 +14,22 @@ import {
 	OPENING_BAND,
 	OPENING_HOLD,
 	SOUND_KEY,
-	TEXT_WEIGHT,
 	TOUCH_DRAG_THRESHOLD,
 } from "./config";
-import { advanceRow, createGradient, strengthAt } from "./gradient";
+import { advanceRow, createGradient } from "./gradient";
 import {
-	createLayout,
-	gradientIndex,
-	isImageRow,
+	bodyFont,
+	createTypography,
 	isOpening,
-	isTallRow,
 	isTextRow,
 	measureFont,
+	monoFont,
 	openAmount,
 	pickUnitCount,
 	rowAt,
 	rowBottom,
 	rowTop,
-	setPage,
+	setFormat,
 	setUnitCount,
 	updateShifts,
 } from "./layout";
@@ -43,38 +37,31 @@ import { finePointer, mobileFormat, reducedMotion } from "./media";
 import {
 	drawAll,
 	drawGradientRows,
-	drawImageArea,
-	drawLineBar,
-	drawRow,
 	hoveredRow,
 	inversionLevel,
-	rowInversion,
+	redrawRow,
 	showHorizontalLine,
+	shownStrength,
 } from "./render";
 import { Sound, type SoundSample } from "./sound";
 import { secondsSince, state, view, type Section } from "./state";
 import {
 	applyTypography,
 	attachTextLayer,
-	collectText,
 	measureSections,
 	syncPanels,
 } from "./text-layer";
 
 // --- Animation of sections and inversion -------------------------------------
 
-// What lies under the cursor, as the sound needs it, or null away from the gradients
+// What lies under the cursor or finger, as the sound needs it, or null away from
+// the gradients
 function soundSample(): SoundSample | null {
 	if (state.pointerY === null || state.pointerX === null) return null;
 	const i = rowAt(state.pointerY);
-	if (i < 0 || isTextRow(i) || isImageRow(i)) return null;
+	if (i < 0 || isTextRow(i)) return null;
 
-	const row = state.rows[gradientIndex(i)]!;
-	const level = rowInversion(i);
-	const at = (position: number) => {
-		const color = strengthAt(row, Math.max(0, Math.min(1, position)), state.scrolled);
-		return color + level * (1 - 2 * color);
-	};
+	const at = (position: number) => shownStrength(i, Math.max(0, Math.min(1, position)));
 	const x = state.pointerX / view.canvas.clientWidth;
 	return {
 		strength: at(x),
@@ -112,27 +99,23 @@ function setOpen(section: Section, open: boolean) {
 
 // Clicking a text row inverts all gradient rows. A text row with a section also
 // opens or closes it; a click anywhere outside of an open section closes it.
+// Clicking a gradient row gives it a new random gradient.
 function activateRow(i: number) {
 	if (isTextRow(i)) {
 		state.invertedAt = performance.now();
 		Sound.burst(INVERT_FADE);
-	} else if (!state.isParticipantPage || isTallRow(i)) {
-		// Clicking a gradient row gives it a new random gradient
-		state.rows[gradientIndex(i)] = createGradient(state.scrolled);
+	} else {
+		state.rows[i] = createGradient(state.scrolled);
 	}
 
 	let moving = false;
 	for (const section of state.sections) {
-		if (setOpen(section, section.row() === i && !section.open)) moving = true;
+		if (setOpen(section, section.textRow.index === i && !section.open)) moving = true;
 	}
 	if (moving) syncPanels();
 
-	if (moving || isTextRow(i)) {
-		restartAnimation();
-	} else {
-		drawRow(i);
-		drawLineBar();
-	}
+	if (moving || isTextRow(i)) restartAnimation();
+	else redrawRow(i);
 }
 
 function closeSections() {
@@ -162,15 +145,18 @@ function toggleSound() {
 function resumeSound(event?: Event) {
 	const target = event?.target as Element | null | undefined;
 	if (target?.closest?.("[data-sound]")) return;
-	if (!state.isMobile && soundChosen() && !Sound.playing) Sound.start();
+	if (soundChosen() && !Sound.playing) Sound.start();
 }
 
 // --- Layout -----------------------------------------------------------------
 
-// Recalculates the type and the sections and redraws everything
+const remPixels = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+// Recalculates the type, rows and sections and redraws everything
 function updateLayout() {
-	if (state.textMetrics) {
-		createLayout(state.textMetrics);
+	if (state.metrics) {
+		createTypography(remPixels());
+		setUnitCount(state.unitCount); // the middle row follows the size of its text
 		applyTypography();
 		measureSections();
 	}
@@ -179,52 +165,16 @@ function updateLayout() {
 }
 
 function resize() {
-	if (!state.model) return;
 	const { canvas } = view;
 	canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
 	canvas.height = Math.round(canvas.clientHeight * devicePixelRatio);
 	// A window can pass from one format to the other, as when a tablet is turned
 	if (state.isMobile !== mobileFormat.matches) {
-		setPage(state.model, mobileFormat.matches);
-		collectText();
+		setFormat(mobileFormat.matches);
+		syncPanels();
 	}
-	const remPixels = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-	setUnitCount(pickUnitCount(canvas.height, canvas.clientHeight, remPixels));
+	setUnitCount(pickUnitCount(canvas.height, canvas.clientHeight, remPixels()));
 	updateLayout();
-	if (state.isMobile && Sound.playing) Sound.stop(); // the mobile format has no sound
-}
-
-function loadPhoto(src: string | undefined) {
-	if (!src) return;
-	if (state.photo?.getAttribute("src") === src) return;
-	const photo = new Image();
-	photo.decoding = "async";
-	photo.addEventListener("load", () => {
-		state.duotone = null;
-		drawAll();
-	});
-	photo.src = src;
-	state.photo = photo;
-	state.duotone = null;
-}
-
-// Shows a page as if newly opened: new gradients, nothing scrolled, opened or
-// inverted. The homepage begins with its opening state, unless reduced motion
-// is preferred, as the opening is a movement of its own.
-function showPage(model: PageModel) {
-	setPage(model, mobileFormat.matches);
-	cancelAnimationFrame(state.animationFrame);
-	state.invertedAt = -Infinity;
-	state.scrolled = 0;
-	const opening = model.kind === "home" && !reducedMotion.matches;
-	state.rows = Array.from({ length: MAX_ROWS }, () =>
-		createGradient(0, opening ? OPENING_BAND : undefined),
-	);
-	state.holdLeft = opening ? OPENING_HOLD : 0;
-	state.lastFrame = null; // time starts afresh with the new page
-	loadPhoto(model.image);
-	collectText();
-	resize();
 }
 
 // --- Continuous change --------------------------------------------------------
@@ -238,7 +188,6 @@ const userIsScrolling = () =>
 
 function evolve(time: number) {
 	requestAnimationFrame(evolve);
-	if (!state.model) return;
 	// Seconds since the last frame, counted as one at most
 	const gap = state.lastFrame === null ? 0 : Math.min((time - state.lastFrame) / 1000, 1);
 	state.lastFrame = time;
@@ -265,12 +214,9 @@ function setPointer(x: number | null, y: number | null) {
 	state.pointerX = x;
 	state.pointerY = y;
 	const after = hoveredRow();
-	// The stretch follows every movement over the image
-	if (isImageRow(before) || isImageRow(after)) drawImageArea();
 	if (before === after) return;
-	if (before >= 0) drawRow(before);
-	if (after >= 0) drawRow(after);
-	drawLineBar(); // the redrawn rows may lie under it
+	if (before >= 0) redrawRow(before);
+	if (after >= 0) redrawRow(after);
 }
 
 function moveCross(event: MouseEvent) {
@@ -290,15 +236,17 @@ function scrollRows(pixels: number) {
 	state.scrolled += pixels / view.canvas.clientWidth;
 }
 
+// A mouse or pen hovers; a finger does so for as long as it touches the screen
+function followPointer(event: PointerEvent) {
+	if (event.pointerType !== "touch" && finePointer.matches) moveCross(event);
+	else hideCross();
+	setPointer(event.clientX, event.clientY);
+}
+
 function listen() {
 	const { canvas } = view;
 
-	// A finger does not hover: only a mouse or pen shows the cross and hover effects
-	window.addEventListener("pointermove", (event) => {
-		if (event.pointerType === "touch" || !finePointer.matches) return;
-		moveCross(event);
-		setPointer(event.clientX, event.clientY);
-	});
+	window.addEventListener("pointermove", followPointer);
 
 	document.documentElement.addEventListener("pointerleave", () => {
 		hideCross();
@@ -324,7 +272,8 @@ function listen() {
 	window.addEventListener("pointerdown", (event) => {
 		state.dragged = false;
 		const target = event.target as Element;
-		if (event.button !== 0 || !state.model || target.closest(".panel, a")) return;
+		if (event.pointerType === "touch") followPointer(event);
+		if (event.button !== 0 || target.closest(".panel")) return;
 		state.press = { x: event.clientX, y: event.clientY, lastX: event.clientX };
 	});
 
@@ -342,20 +291,21 @@ function listen() {
 		press.lastX = event.clientX;
 	});
 
-	const release = () => {
+	const release = (event: PointerEvent) => {
 		state.press = null;
+		if (event.pointerType === "touch") setPointer(null, null); // the finger has left
 	};
 	window.addEventListener("pointerup", release);
 	window.addEventListener("pointercancel", release);
 
 	canvas.addEventListener("click", (event) => {
-		if (state.dragged || !state.model) return; // the end of a drag is not a click
+		if (state.dragged) return; // the end of a drag is not a click
 		const i = rowAt(event.clientY);
 		if (i >= 0) activateRow(i); // -1 is inside an information section
 	});
 
 	window.addEventListener("resize", resize);
-	reducedMotion.addEventListener("change", () => state.model && restartAnimation());
+	reducedMotion.addEventListener("change", restartAnimation);
 
 	window.addEventListener("pointerup", resumeSound);
 	window.addEventListener("keydown", resumeSound);
@@ -363,26 +313,43 @@ function listen() {
 	// Returning with the back button can show a page as it was left
 	window.addEventListener("pageshow", (event) => {
 		if (!event.persisted) return;
-		if (soundChosen() && !state.isMobile) Sound.start();
+		if (soundChosen()) Sound.start();
 		else Sound.stop();
 	});
 }
 
 // --- Start ------------------------------------------------------------------
 
-let pageController: AbortController | null = null;
+// New gradients, beginning with the opening state unless reduced motion is
+// preferred, as the opening is a movement of its own
+function createRows() {
+	const opening = !reducedMotion.matches;
+	state.rows = Array.from({ length: MAX_ROWS }, () =>
+		createGradient(0, opening ? OPENING_BAND : undefined),
+	);
+	state.holdLeft = opening ? OPENING_HOLD : 0;
+}
 
-function onPageLoad() {
-	pageController?.abort();
-	const root = document.querySelector<HTMLElement>("[data-page-content]");
-	const data = document.getElementById("page-model");
-	if (!root || !data?.textContent) {
-		state.model = null;
-		return;
-	}
-	pageController = new AbortController();
-	attachTextLayer(root, { activateRow, closeSections, toggleSound }, pageController.signal);
-	showPage(JSON.parse(data.textContent) as PageModel);
+function loadFonts() {
+	const styles = getComputedStyle(document.documentElement);
+	const family = (name: string, fallback: string) =>
+		styles.getPropertyValue(name).trim() || fallback;
+	state.fonts = {
+		body: family("--font-display", "sans-serif"),
+		mono: family("--font-mono", "monospace"),
+	};
+
+	// Letters from which the vertical centering is derived
+	const sample = [studio.title, exhibition.dates, exhibition.title].join("");
+	void Promise.all(
+		[bodyFont(100), monoFont(100)].map((font) => document.fonts.load(font)),
+	).then(() => {
+		state.metrics = {
+			body: measureFont(bodyFont, sample),
+			mono: measureFont(monoFont, sample),
+		};
+		updateLayout();
+	});
 }
 
 function start() {
@@ -395,29 +362,20 @@ function start() {
 	const canvas = document.querySelector<HTMLCanvasElement>("[data-stage-canvas]");
 	const crossH = document.querySelector<HTMLElement>("[data-cross-h]");
 	const crossV = document.querySelector<HTMLElement>("[data-cross-v]");
+	const root = document.querySelector<HTMLElement>("[data-page-content]");
 	const ctx = canvas?.getContext("2d");
-	if (!canvas || !ctx || !crossH || !crossV) return;
+	if (!canvas || !ctx || !crossH || !crossV || !root) return;
 	Object.assign(view, { canvas, ctx, crossH, crossV });
 
+	createRows();
+	setFormat(mobileFormat.matches);
+	attachTextLayer(root, { activateRow, closeSections, toggleSound });
+	syncPanels();
 	listen();
 	Sound.onChange = drawAll; // the sound text changes with it
-	document.addEventListener("astro:page-load", onPageLoad);
-	// The swap of a navigation replaces the attributes of <html>
-	document.addEventListener("astro:after-swap", () => {
-		document.documentElement.classList.add("js");
-		document.documentElement.dataset.format = state.isMobile ? "mobile" : "desktop";
-		if (state.textMetrics) applyTypography();
-	});
+	resize();
+	loadFonts();
 	requestAnimationFrame(evolve);
-
-	state.fontFamily =
-		getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() ||
-		"sans-serif";
-	void document.fonts.load(`${TEXT_WEIGHT} 100px ${state.fontFamily}`).then(() => {
-		// Letters from which the font size is derived, the same on every page
-		state.textMetrics = measureFont([exhibition.dates, exhibition.title, studio.title].join(""));
-		updateLayout();
-	});
 	resumeSound();
 }
 

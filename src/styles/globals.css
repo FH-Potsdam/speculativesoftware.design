@@ -111,24 +111,21 @@
 		text-align: start;
 	}
 
-	.panel {
+	.panel,
+	.panel__column {
 		display: grid;
 		gap: 0.75rem;
-	}
-
-	.panel__links {
-		padding-inline-start: 1.25rem;
 	}
 }
 
 /* With JavaScript: the canvas paints the rows, and the text lies on them */
 @layer page {
 	:root {
-		/* Grid of the desktop format; GRID_* in config.ts holds the same values */
+		/* Grid of the desktop format: 12 columns */
 		--grid-gutter: 40px;
-		--grid-margin: 4px;
+		--grid-margin: 4px; /* GRID_MARGIN in config.ts holds the same value */
 		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
-		/* --unit, --font-size and --text-shift are set by text-layer.ts */
+		/* --unit, sizes and shifts of the text are set by text-layer.ts */
 	}
 
 	.js,
@@ -149,8 +146,10 @@
 		width: 100vw;
 		height: 100vh;
 		height: 100dvh; /* what a phone shows between the browser's bars */
-		touch-action: none;
+		touch-action: pinch-zoom; /* dragging scrolls the rows; zooming still works */
 		-webkit-tap-highlight-color: transparent;
+		/* The script measures text with this canvas, which must not rescale fonts */
+		font-size-adjust: none;
 	}
 
 	/* Cross cursor */
@@ -176,17 +175,11 @@
 		margin-left: calc(var(--cross-width) / -2);
 	}
 
-	/* Only a mouse or pen in the desktop format gets the cross instead of the cursor */
+	/* A mouse or pen in the desktop format gets the cross instead of the cursor */
 	@media (hover: hover) and (pointer: fine) {
 		.js[data-format="desktop"],
 		.js[data-format="desktop"] * {
 			cursor: none;
-		}
-	}
-
-	@media not ((hover: hover) and (pointer: fine)) {
-		.stage__cross {
-			display: none;
 		}
 	}
 
@@ -216,53 +209,43 @@
 		white-space: nowrap;
 	}
 
-	/* Place on the 12-column grid. PageContent.astro sets --grid-*; the mobile
-	   format runs everything from the left to the right margin. */
-	.js .item,
-	.js .content__nav .row-text {
-		display: block;
-		--col: var(--grid-col, 1);
-		--last: var(--grid-last, 12);
-		--span-last: var(--grid-span-last, 12);
-	}
-
-	.js[data-format="mobile"] .item {
-		--col: 1;
-		--last: 12;
-		--span-last: 12;
-	}
-
 	.js .item__heading {
 		margin: 0;
 		font-size: inherit;
+		line-height: inherit;
 	}
 
-	.js .row-text,
-	.js .panel {
-		--left: calc(var(--grid-margin) + (var(--col) - 1) * (var(--col-width) + var(--grid-gutter)));
-		position: fixed;
-		top: 0;
-		left: var(--left);
-		font-size: var(--font-size);
-		pointer-events: auto;
-	}
-
-	/* Hidden until the font has loaded and the rows are laid out */
+	/* Hidden until the fonts have loaded and the rows are laid out */
 	.js .content:not([data-ready]) :is(.row-text, .panel) {
 		visibility: hidden;
 	}
 
-	/* White on the blue of the text row; blue while the row is highlighted */
+	/* White on the blue of the text row; blue while the row is highlighted. The
+	   row's script sets top, height and line-height. */
 	.js .row-text {
+		position: fixed;
+		top: 0;
+		left: calc(var(--grid-margin) + (var(--grid-col, 1) - 1) * (var(--col-width) + var(--grid-gutter)));
 		/* Room for the focus outline, without moving the text */
 		margin: 0 0 0 -3px;
 		padding: 0 3px;
 		border: 0;
 		background: none;
 		color: var(--white);
+		font-family: var(--font-mono);
+		font-size: var(--bar-size);
+		font-weight: 400;
+		font-size-adjust: none;
+		letter-spacing: 0.1em; /* BAR_TRACKING in config.ts holds the same value */
 		white-space: nowrap;
-		text-decoration: none;
-		translate: 0 var(--text-shift);
+		translate: 0 var(--bar-shift);
+		pointer-events: auto;
+		touch-action: pinch-zoom;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.js[data-format="mobile"] .row-text {
+		left: var(--grid-margin);
 	}
 
 	.js .row-text[data-highlighted] {
@@ -273,82 +256,105 @@
 		outline-offset: 0;
 	}
 
+	/* The sound switch starts in the first column */
 	.js .sound {
-		left: auto;
-		right: calc(var(--grid-margin) - 3px);
-		margin: 0;
+		--grid-col: 1;
 	}
 
-	/* The information section: lines on a grid of two units, uncovered by
-	   text-layer.ts as the section opens */
+	/* --- The running line of the middle row --- */
+
+	.js .row-text.ticker {
+		left: 0;
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		overflow-x: clip;
+		font-size: var(--ticker-size);
+		letter-spacing: normal;
+		text-align: start;
+		translate: 0 var(--ticker-shift);
+	}
+
+	.js .ticker:focus-visible {
+		outline-offset: calc(-1 * var(--cross-width));
+	}
+
+	.js .ticker__track {
+		display: flex;
+		width: max-content;
+		margin-left: var(--grid-margin);
+	}
+
+	.js .content[data-ready] .ticker__track {
+		animation: ticker var(--ticker-duration, 40s) linear infinite;
+	}
+
+	.js .ticker__item {
+		white-space: pre;
+	}
+
+	/* The dot between the end of the line and its start */
+	.js .ticker__item::after {
+		content: " · ";
+		content: " · " / "";
+	}
+
+	/* The track holds the line twice, so half of it is one round */
+	@keyframes ticker {
+		to {
+			transform: translateX(-50%);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.js .content[data-ready] .ticker__track {
+			animation: none;
+		}
+	}
+
+	/* --- Information sections --- */
+
+	/* Lines on a grid of units, uncovered by text-layer.ts as a section opens */
 	.js .panel {
-		display: block;
-		width: calc(
-			(var(--span-last) - var(--col) + 1) * var(--col-width) + (var(--span-last) - var(--col)) *
-				var(--grid-gutter)
-		);
+		position: fixed;
+		top: 0;
+		right: var(--grid-margin);
+		left: var(--grid-margin);
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--grid-gutter);
+		align-items: start;
+		row-gap: 0;
 		padding-block: calc(var(--section-padding) * var(--unit));
+		font-size: var(--body-size);
 		line-height: calc(var(--line-units) * var(--unit));
 		visibility: hidden;
+	}
+
+	.js .panel__column {
+		grid-row: 1;
+		grid-column: var(--grid-col) / calc(var(--grid-last) + 1);
+		display: block;
+		position: relative;
+		top: var(--body-shift);
+		pointer-events: auto;
 		-webkit-user-select: text;
 		user-select: text;
 	}
 
-	.js .panel > * {
-		position: relative;
-		top: var(--text-shift);
-		margin: 0;
-	}
-
-	.js .panel p {
-		max-width: calc(
-			(var(--last) - var(--col) + 1) * var(--col-width) + (var(--last) - var(--col)) *
-				var(--grid-gutter)
-		);
-	}
-
-	/* An empty line between paragraphs, and before the list */
-	.js .panel > * + * {
+	/* An empty line between paragraphs */
+	.js .panel p + p {
 		margin-top: calc(var(--line-units) * var(--unit));
 	}
 
-	/* Placeholder text takes exactly its number of lines */
-	.js .panel p[data-placeholder] {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: var(--lines);
-		line-clamp: var(--lines);
-		overflow: hidden;
+	/* On phones the columns follow each other, an empty line apart */
+	.js[data-format="mobile"] .panel {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: calc(var(--line-units) * var(--unit));
 	}
 
-	/* Lists side by side, each two columns wide */
-	.js .panel__links {
-		display: grid;
-		grid-template-columns: repeat(var(--grid-lists, 1), 1fr);
-		grid-template-rows: repeat(var(--grid-per-list, 1), auto);
-		grid-auto-flow: column;
-		column-gap: var(--grid-gutter);
-		padding: 0;
-		list-style: none;
-	}
-
-	.js[data-format="mobile"] .panel__links {
-		grid-template-columns: 1fr;
-		grid-template-rows: none;
-		grid-auto-flow: row;
-	}
-
-	.js .panel a {
-		text-decoration: none;
-	}
-
-	.js .panel a:hover,
-	.js .panel a:focus-visible {
-		text-decoration: underline var(--cross-width);
-		text-underline-offset: 0.3em;
-	}
-
-	.js .panel a:focus-visible {
-		outline: none;
+	.js[data-format="mobile"] .panel__column {
+		grid-row: auto;
+		grid-column: 1;
 	}
 }

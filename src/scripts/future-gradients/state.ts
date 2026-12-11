@@ -1,31 +1,37 @@
-import type { PageModel, PageText } from "../../lib/page-model";
 import type { Gradient } from "./gradient";
 
-/** A row of texts on blue, found by its row index */
+export type RowName = "header" | "main" | "sound";
+
+/** A row of text on blue */
 export interface TextRow {
-	texts: PageText[];
-	row: () => number;
-	/** The middle text row, which sits at the center of the screen */
-	isMain?: boolean;
-	/** The first row of participant pages, whose texts don't shrink the font */
-	isHeader?: boolean;
-	/** A section near the bottom moves its row and all rows above it up to make room */
-	opensUp?: boolean;
+	name: RowName;
+	/** Where the row starts while all sections are closed, in units */
+	top: () => number;
+	units: () => number;
+	index: number; // its place among all rows, set by setUnitCount
+	/** Whether it opens an information section */
+	opens?: boolean;
+	/** Stays in place on the screen, on top of the rows that sections move */
+	fixed?: boolean;
 }
 
-/** Measured from the HTML of the section's texts */
-export interface SectionContent {
-	/** Height in units */
+/** A row of the screen, a text row or a gradient row */
+export interface Slot {
+	top: number; // in units
 	units: number;
+	textRow?: TextRow;
 }
 
 /**
- * The information section a text row with lines opens below it. shift is the
- * height of its open part, in units.
+ * The information section a text row opens below it. shift is the height of its
+ * open part, in units.
  */
-export interface Section extends TextRow {
-	content: SectionContent | null; // known once the text has been laid out
+export interface Section {
+	textRow: TextRow;
+	units: number; // height when open, measured from the HTML of its texts
 	shift: number;
+	/** Share of the shift that moves the rows above up instead of those below down */
+	upShare: number;
 	open: boolean;
 	openFrom: number; // how far it was open when last toggled...
 	toggledAt: number; // ...and when that was
@@ -33,9 +39,19 @@ export interface Section extends TextRow {
 
 /** Heights of the letters, per pixel of font size */
 export interface FontMetrics {
-	fullHeight: number; // full letter height including descenders, which sets the font size
 	ascent: number; // extent above and below the baseline, used for centering
 	descent: number;
+}
+
+/** Type for the current window size, in CSS pixels */
+export interface Typography {
+	bodySize: number;
+	bodyShift: number; // moves HTML text to where its letters sit centered
+	barSize: number;
+	barShift: number;
+	tickerSize: number;
+	tickerShift: number;
+	tickerHeight: number;
 }
 
 export const view = {} as {
@@ -46,26 +62,22 @@ export const view = {} as {
 };
 
 export const state = {
-	model: null as PageModel | null,
-	isParticipantPage: false,
 	isMobile: false,
 	textRows: [] as TextRow[],
 	sections: [] as Section[],
 
-	// The screen is divided into equal units. A regular row takes one unit and a text row two.
+	// The screen is divided into equal units
 	unitCount: 0,
-	rowCount: 0,
-	mainRow: 0, // index of the middle text row
+	slots: [] as Slot[], // all rows with their positions while the sections are closed
 
 	rows: [] as Gradient[], // the random gradients, by row
 	scrolled: 0, // total distance scrolled, in screen widths, without limit in either direction
 
-	fontFamily: "sans-serif",
-	textMetrics: null as FontMetrics | null, // empty until the font has loaded
-	fontSize: 0, // in canvas pixels, set once the font has loaded
-	textShift: 0, // moves HTML text to where the canvas would center it, in canvas pixels
+	fonts: { body: "sans-serif", mono: "monospace" },
+	metrics: null as { body: FontMetrics; mono: FontMetrics } | null, // empty until the fonts have loaded
+	typography: null as Typography | null,
 
-	// Position of a mouse or pen, or null while it is outside the window
+	// Position of a mouse, pen or touching finger, or null while there is none
 	pointerX: null as number | null,
 	pointerY: null as number | null,
 
@@ -76,9 +88,6 @@ export const state = {
 	dragged: false, // whether the current or last press became a drag
 	lastFrame: null as number | null,
 	holdLeft: 0, // seconds for which the rows still stay as they opened
-
-	photo: null as HTMLImageElement | null,
-	duotone: null as HTMLCanvasElement | null,
 };
 
 /** CSS to canvas pixels */

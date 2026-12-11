@@ -4,24 +4,19 @@ import {
 	BAR_ROWS_BELOW,
 	BAR_UNITS,
 	GRID_MARGIN,
-	IMAGE_BLACK,
-	IMAGE_FOCUS,
-	IMAGE_WHITE,
 	INVERT_FADE,
+	PHONE_BAR_LINE_WIDTH,
+	PHONE_BAR_LINES,
 	SOUND_OFF,
 	SOUND_ON,
-	TEXT_ROW_UNITS,
 } from "./config";
-import { visibleCenters } from "./gradient";
+import { strengthAt, visibleCenters } from "./gradient";
 import {
-	TOP_ROW,
-	gradientIndex,
-	isImageRow,
+	fixedRow,
 	isTextRow,
 	rowAt,
 	rowBottom,
 	rowTop,
-	rowUnit,
 	sectionStart,
 	unitY,
 } from "./layout";
@@ -35,26 +30,31 @@ export function blueAt(opacity: number, alpha = 1) {
 	return `rgba(${v}, ${v}, 255, ${alpha})`;
 }
 
-// A finger does not hover, so no row is hovered in the mobile format
-export const hoveredRow = () =>
-	state.isMobile || state.pointerY === null ? -1 : rowAt(state.pointerY);
+// The row under the mouse or pen, or under a touching finger
+export const hoveredRow = () => (state.pointerY === null ? -1 : rowAt(state.pointerY));
+
+// A text row swaps its colors while hovered or while a text in it has the keyboard focus
+const isHighlighted = (i: number) => hoveredRow() === i || focusedRow() === i;
 
 // 1 = colors fully inverted (at the moment of the click), 0 = original colors
 export function inversionLevel() {
 	return Math.max(0, Math.min(1, 1 - secondsSince(state.invertedAt) / INVERT_FADE));
 }
 
-// How far the colors of a row are inverted, 1 = fully. On the homepage, the row
-// under the pointer stays inverted while it is hovered.
-export const rowInversion = (i: number) =>
-	!state.isParticipantPage && i === hoveredRow() ? 1 : inversionLevel();
+// How far the colors of a row are inverted, 1 = fully. The row under the
+// pointer stays inverted while it is hovered.
+export const rowInversion = (i: number) => (i === hoveredRow() ? 1 : inversionLevel());
 
 export const soundLabel = () => (Sound.playing ? SOUND_OFF : SOUND_ON);
 
+/** Strength of the blue a gradient row shows at a horizontal position (share of the screen width) */
+export function shownStrength(i: number, x: number) {
+	const color = strengthAt(state.rows[i]!, x, state.scrolled);
+	return color + rowInversion(i) * (1 - 2 * color);
+}
+
 function drawTextRow(i: number, top: number, bottom: number) {
-	// Blue behind white text; the colors swap while the row is hovered or a text
-	// in it has the keyboard focus
-	const highlighted = hoveredRow() === i || focusedRow() === i;
+	const highlighted = isHighlighted(i);
 	view.ctx.fillStyle = blueAt(highlighted ? 0 : 1);
 	view.ctx.fillRect(0, top, view.canvas.width, bottom - top);
 	highlightRow(i, highlighted);
@@ -69,92 +69,16 @@ function drawSection(section: Section) {
 	view.ctx.fillRect(0, top, view.canvas.width, unitY(start + section.shift) - top);
 }
 
-// --- Participant image ------------------------------------------------------
-
-// A copy of the photo in white and blue, cropped to fill the given size
-function createDuotone(photo: HTMLImageElement, width: number, height: number) {
-	const copy = document.createElement("canvas");
-	copy.width = width;
-	copy.height = height;
-	const context = copy.getContext("2d")!;
-
-	const scale = Math.max(width / photo.naturalWidth, height / photo.naturalHeight);
-	const cropWidth = width / scale;
-	const cropHeight = height / scale;
-	context.drawImage(
-		photo,
-		(photo.naturalWidth - cropWidth) / 2,
-		(photo.naturalHeight - cropHeight) * IMAGE_FOCUS,
-		cropWidth,
-		cropHeight,
-		0,
-		0,
-		width,
-		height,
-	);
-
-	const blend = (mode: GlobalCompositeOperation, color: string) => {
-		context.globalCompositeOperation = mode;
-		context.fillStyle = color;
-		context.fillRect(0, 0, width, height);
-	};
-	const gray = (value: number) => `rgb(${value}, ${value}, ${value})`;
-	const range = 255 - IMAGE_BLACK;
-	blend("saturation", gray(128)); // black and white
-	blend("color-burn", gray(range)); // deepens the shadows
-	blend("color-dodge", gray(Math.round(255 - ((IMAGE_WHITE - IMAGE_BLACK) * 255) / range)));
-	blend("screen", blueAt(1)); // black turns blue, white stays
-
-	return copy;
-}
-
-export function drawImageArea() {
-	const { canvas, ctx } = view;
-	const { photo } = state;
-	const top = rowBottom(TOP_ROW);
-	const height = rowTop(state.mainRow) - top;
-	if (height <= 0) return;
-
-	if (!photo?.complete || !photo.naturalWidth) {
-		ctx.fillStyle = blueAt(0);
-		ctx.fillRect(0, top, canvas.width, height);
-		return;
-	}
-	if (!state.duotone || state.duotone.width !== canvas.width || state.duotone.height !== height) {
-		state.duotone = createDuotone(photo, canvas.width, height);
-	}
-	const { duotone } = state;
-	ctx.drawImage(duotone, 0, top);
-
-	if (!isImageRow(hoveredRow()) || state.pointerX === null) return;
-
-	// Single column marquee stretch: left of the cursor, the image turns into lines
-	// as high as a regular row. Each one pulls the pixel under the cursor, taken
-	// from the middle of the line, out to the left screen edge.
-	const x = Math.max(0, Math.min(canvas.width - 1, Math.floor(state.pointerX * pixelScale())));
-
-	ctx.save();
-	ctx.imageSmoothingEnabled = false; // keeps the colors of the lines pure
-	for (let unit = rowUnit(TOP_ROW) + TEXT_ROW_UNITS; unit < rowUnit(state.mainRow); unit++) {
-		const from = unitY(unit);
-		const to = unitY(unit + 1);
-		const sample = Math.floor((from + to) / 2) - top;
-		ctx.drawImage(duotone, x, sample, 1, 1, 0, from, x, to - from);
-	}
-	ctx.restore();
-}
-
 // --- Rows -------------------------------------------------------------------
 
 export function drawRow(i: number) {
 	const { canvas, ctx } = view;
-	const row = state.rows[gradientIndex(i)];
+	const row = state.rows[i];
 	const top = rowTop(i);
 	const bottom = rowBottom(i);
 	const height = bottom - top;
 
 	if (!row || top >= canvas.height) return; // pushed off screen by a section
-	if (isImageRow(i)) return; // drawn as one area by drawImageArea
 
 	if (isTextRow(i)) {
 		drawTextRow(i, top, bottom);
@@ -193,31 +117,65 @@ export function drawRow(i: number) {
 	}
 }
 
-// The line bar is fixed to the screen: it lies on top of the rows and does not
-// change with them. The outer lines keep the side margin to the screen edges.
-// All lines stand on the same base.
+// The line bar is fixed to the screen and lies on top of the rows. Each line
+// takes the opposite of what is behind it: white on blue and blue on white. The
+// outer lines keep the side margin to the screen edges.
 export function drawLineBar() {
-	if (state.isParticipantPage) return;
 	const { canvas, ctx } = view;
 	const scale = pixelScale();
-	const width = Math.round(BAR_LINE_WIDTH * scale);
+	const lines = state.isMobile ? PHONE_BAR_LINES : BAR_LINES;
+	// Not rounded on phones, where a pixel more or less would show in the thickness
+	const width = state.isMobile
+		? PHONE_BAR_LINE_WIDTH * scale
+		: Math.round(BAR_LINE_WIDTH * scale);
 	const margin = Math.round(GRID_MARGIN * scale);
-	const step = (canvas.width - 2 * margin - width) / (BAR_LINES - 1);
+	const step = (canvas.width - 2 * margin - width) / (lines - 1);
 	const base = state.unitCount - BAR_ROWS_BELOW;
 	const bottom = unitY(base);
 	const top = unitY(base - BAR_UNITS);
 
-	ctx.fillStyle = blueAt(1);
-	for (let n = 0; n < BAR_LINES; n++) {
-		ctx.fillRect(Math.round(margin + n * step), top, width, bottom - top);
+	// The rows behind the bar, which open sections may have moved
+	const behind: { i: number; from: number; to: number }[] = [];
+	for (let i = 0; i < state.slots.length; i++) {
+		const from = Math.max(top, rowTop(i));
+		const to = Math.min(bottom, rowBottom(i));
+		if (to > from) behind.push({ i, from, to });
+	}
+
+	for (let n = 0; n < lines; n++) {
+		const left = Math.round(margin + n * step);
+		// Where no row is, an information section lies behind
+		ctx.fillStyle = blueAt(1);
+		ctx.fillRect(left, top, width, bottom - top);
+
+		for (const { i, from, to } of behind) {
+			const strength = isTextRow(i)
+				? isHighlighted(i) ? 0 : 1
+				: shownStrength(i, (left + width / 2) / canvas.width);
+			ctx.fillStyle = blueAt(strength > 0.5 ? 0 : 1);
+			ctx.fillRect(left, from, width, to - from);
+		}
 	}
 }
 
+// What lies on top of the rows: the fixed row of the phone format and the line bar
+function drawOnTop() {
+	const fixed = fixedRow();
+	if (fixed >= 0) drawRow(fixed);
+	drawLineBar();
+}
+
 export function drawGradientRows() {
-	for (let i = 0; i < state.rowCount; i++) {
+	for (let i = 0; i < state.slots.length; i++) {
 		if (!isTextRow(i)) drawRow(i);
 	}
-	drawLineBar(); // the redrawn rows may lie under it
+	drawOnTop(); // the redrawn rows may lie under it
+}
+
+/** Redraws a row whose hover has changed */
+export function redrawRow(i: number) {
+	drawRow(i);
+	drawOnTop();
 }
 
 // The horizontal line is hidden over the text rows, where it would cross the texts
@@ -226,12 +184,16 @@ export function showHorizontalLine(y: number) {
 }
 
 export function drawAll() {
-	if (!state.model) return;
-	for (let i = 0; i < state.rowCount; i++) drawRow(i);
-	if (state.isParticipantPage) drawImageArea();
+	if (state.slots.length === 0) return;
+	const fixed = fixedRow();
+	for (let i = 0; i < state.slots.length; i++) {
+		if (i !== fixed) drawRow(i);
+	}
 	state.sections.forEach(drawSection);
-	drawLineBar();
+	drawOnTop();
 	placeText();
-	// Rows can move under a resting pointer
-	if (state.pointerY !== null) showHorizontalLine(state.pointerY);
+	// Rows can move under a resting mouse
+	if (view.crossV.style.visibility === "visible" && state.pointerY !== null) {
+		showHorizontalLine(state.pointerY);
+	}
 }

@@ -1,126 +1,79 @@
 ---
-// The content of a page as semantic HTML. Without JavaScript it is the page
+// The content of the page as semantic HTML. Without JavaScript it is the page
 // itself. With JavaScript it is placed on the rows of the canvas, which only
 // paints the gradients and backgrounds behind it. Either way, all text is real
-// text: readable by assistive technology, zoomable, selectable and translatable.
-import { GRID_COLUMNS } from "../scripts/future-gradients/config";
-import { PLACEHOLDER_TEXT, type Line, type PageModel, type PageText } from "../lib/page-model";
+// text: readable by assistive technology and agents, zoomable, selectable and
+// translatable.
+import { SOUND_ON } from "../scripts/future-gradients/config";
+import type { PageModel, PageText } from "../lib/page-model";
 
 interface Props {
 	model: PageModel;
 }
 
 const { model } = Astro.props;
+const { heading, header, main } = model;
 
-type Inline = { text: string; href?: string };
-type Paragraph = { lines: Inline[]; placeholderLines?: number };
+// Place of a section's lines on the 12-column grid (see globals.css)
+const gridVars = ({ column, lastColumn }: PageText) => ({
+	"--grid-col": column,
+	"--grid-last": lastColumn,
+});
 
-// Lines become paragraphs; an empty line starts a new one
-function paragraphs(lines: Line[] = []): Paragraph[] {
-	const result: Paragraph[] = [{ lines: [] }];
-	for (const line of lines) {
-		if (line === "") result.push({ lines: [] });
-		else if (typeof line === "string") result.at(-1)!.lines.push({ text: line });
-		else if ("placeholderLines" in line) {
-			// Repeated so that there is enough text to cut off after the given number of lines
-			const text = Array(Math.ceil(line.placeholderLines / 2)).fill(PLACEHOLDER_TEXT).join(" ");
-			result.push({ lines: [{ text }], placeholderLines: line.placeholderLines }, { lines: [] });
-		} else result.at(-1)!.lines.push(line);
-	}
-	return result.filter((paragraph) => paragraph.lines.length > 0);
-}
+// The text rows, each with the texts whose lines it opens
+const rows = [
+	{ id: "header", column: header.column, texts: [header] },
+	{ id: "main", column: 1, texts: main },
+];
 
-const links = (text: PageText) =>
-	(text.lists ?? []).flatMap(({ lines }) =>
-		lines.filter(
-			(line): line is { text: string; href: string } => typeof line === "object" && "href" in line,
-		),
-	);
-
-// Where a text's lines may run: up to lastColumn, or else up to the next text
-function lastColumn(texts: PageText[], k: number) {
-	const text = texts[k]!;
-	return text.lastColumn ?? (texts[k + 1] ? texts[k + 1]!.column - 1 : GRID_COLUMNS);
-}
-
-// Horizontal place on the 12-column grid, as CSS variables (see globals.css)
-function gridVars(texts: PageText[], k: number) {
-	const text = texts[k]!;
-	const last = lastColumn(texts, k);
-	const lists = text.lists ?? [];
-	const spanLast = Math.max(last, ...lists.map((list) => list.lastColumn));
-	return {
-		"--grid-col": text.column,
-		"--grid-last": last,
-		"--grid-span-last": spanLast,
-		"--grid-lists": Math.max(1, lists.length),
-		"--grid-per-list": Math.max(1, ...lists.map((list) => list.lines.length)),
-	};
-}
-
-// Inside a <script>, "</" must not end the element early
-const modelJson = JSON.stringify(model).replaceAll("<", "\\u003c");
+// The middle row shows its texts as one running line
+const line = main.map(({ text }) => text).join(" · ");
 ---
 
 <main class="content" data-page-content>
-	<h1 class="content__heading">{model.heading}</h1>
+	<h1 class="content__heading">{heading}</h1>
 
 	{
-		model.header.length > 0 && (
-			<nav class="content__nav" aria-label="Site">
-				{model.header.map(({ id, text, href, column }) => (
-					<a class="row-text" data-text-id={id} href={href} style={{ "--grid-col": column }}>
-						{text}
-					</a>
-				))}
-			</nav>
-		)
-	}
-
-	{
-		model.main.map((item, k) => (
-			<div class="item" style={gridVars(model.main, k)}>
+		rows.map(({ id, column, texts }) => (
+			<div class="item">
 				<h2 class="item__heading">
 					<button
-						class="row-text toggle"
+						class:list={["row-text", "toggle", { ticker: id === "main" }]}
 						type="button"
-						data-text-id={item.id}
+						data-row={id}
 						data-toggle
 						aria-expanded="true"
-						aria-controls={`panel-${item.id}`}
+						aria-controls={`panel-${id}`}
+						style={{ "--grid-col": column }}
 					>
-						{item.text}
+						{id === "main" ? (
+							<span class="ticker__track" data-ticker-track>
+								<span class="ticker__item">{line}</span>
+							</span>
+						) : (
+							texts[0]!.text
+						)}
 					</button>
 				</h2>
-				<div class="panel" id={`panel-${item.id}`}>
-					{paragraphs(item.lines).map(({ lines, placeholderLines }) => (
-						<p
-							data-placeholder={placeholderLines ? "" : undefined}
-							style={placeholderLines ? { "--lines": placeholderLines } : undefined}
-						>
-							{lines.map(({ text, href }, j) => (
-								<>
-									{j > 0 && <br />}
-									{href ? <a href={href}>{text}</a> : text}
-								</>
+				<div class="panel" id={`panel-${id}`}>
+					{texts.map((text) => (
+						<div class="panel__column" style={gridVars(text)}>
+							{text.paragraphs.map((lines) => (
+								<p>
+									{lines.map((content, k) => (
+										<>
+											{k > 0 && <br />}
+											{content}
+										</>
+									))}
+								</p>
 							))}
-						</p>
+						</div>
 					))}
-					{links(item).length > 0 && (
-						<ul class="panel__links">
-							{links(item).map(({ text, href }) => (
-								<li>
-									<a href={href}>{text}</a>
-								</li>
-							))}
-						</ul>
-					)}
 				</div>
 			</div>
 		))
 	}
 
-	<button class="row-text sound" type="button" data-sound hidden>Sound: On</button>
+	<button class="row-text sound" type="button" data-sound hidden>{SOUND_ON}</button>
 </main>
-
-<script type="application/json" id="page-model" set:html={modelJson} />

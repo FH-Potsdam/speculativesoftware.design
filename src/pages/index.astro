@@ -1,15 +1,9 @@
 ---
-import { getCollection } from "astro:content";
 import PageContent from "../components/PageContent.astro";
-import { site } from "../data/site";
 import DefaultLayout from "../layouts/default.astro";
 import { homeModel } from "../lib/page-model";
-
-const participants = (await getCollection("participants"))
-	.map(({ id, data }) => ({ name: data.name, href: `/participants/${id}/` }))
-	.sort((a, b) => a.name.localeCompare(b.name, "en"));
 ---
 
-<DefaultLayout title={site.title} description={site.description}>
-	<PageContent model={homeModel(participants)} />
+<DefaultLayout>
+	<PageContent model={homeModel()} />
 </DefaultLayout>

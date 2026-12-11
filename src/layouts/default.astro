@@ -1,19 +1,18 @@
 ---
 import { Font } from "astro:assets";
-import { ClientRouter } from "astro:transitions";
+import { exhibition, site, studio } from "../data/site";
+import { exhibitionData } from "../lib/structured-data";
 import "../styles/globals.css";
 
-interface Props {
-	title: string;
-	description: string;
-}
-
-const { title, description } = Astro.props;
+const { title, description, image } = site;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const shareImage = image && new URL(image.path, Astro.site);
+// Inside a <script>, "</" must not end the element early
+const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<", "\\u003c");
 ---
 
 <!doctype html>
-<html lang="en" transition:animate="none">
+<html lang="en">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -21,12 +20,40 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
+		<meta name="author" content={studio.title} />
+		<meta name="robots" content="index, follow, max-image-preview:large" />
 		<meta name="theme-color" content="#0000ff" />
+		<meta name="color-scheme" content="light" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="sitemap" href="/sitemap.xml" type="application/xml" />
+		<link rel="alternate" href="/llms.txt" type="text/plain" title="Plain text overview" />
+
+		<!-- Open Graph and social previews -->
 		<meta property="og:type" content="website" />
-		<meta property="og:title" content={title} />
+		<meta property="og:site_name" content={site.name} />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:title" content={exhibition.title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />
+		<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+		<meta name="twitter:title" content={exhibition.title} />
+		<meta name="twitter:description" content={description} />
+		{
+			image && (
+				<>
+					<meta property="og:image" content={shareImage} />
+					<meta property="og:image:width" content={String(image.width)} />
+					<meta property="og:image:height" content={String(image.height)} />
+					<meta property="og:image:alt" content={image.alt} />
+					<meta name="twitter:image" content={shareImage} />
+					<meta name="twitter:image:alt" content={image.alt} />
+				</>
+			)
+		}
+		<script is:inline type="application/ld+json" set:html={structuredData} />
+
 		<Font cssVariable="--font-display" preload />
+		<Font cssVariable="--font-mono" preload />
 		<!-- Before the first paint: the canvas version replaces the plain HTML version,
 		     except with forced colors, which keep the plain page in the system's colors -->
 		<script is:inline>
@@ -34,11 +61,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 				document.documentElement.classList.add("js");
 			}
 		</script>
-		<ClientRouter />
 	</head>
 	<body>
-		<!-- Persists across navigations, so the animation and the sound carry on -->
-		<div class="stage" transition:persist="stage" aria-hidden="true">
+		<div class="stage" aria-hidden="true">
 			<canvas class="stage__canvas" data-stage-canvas></canvas>
 			<div class="stage__cross stage__cross--h" data-cross-h></div>
 			<div class="stage__cross stage__cross--v" data-cross-v></div>

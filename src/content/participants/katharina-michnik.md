@@ -1,3 +1,0 @@
----
-name: Katharina Michnik
----
