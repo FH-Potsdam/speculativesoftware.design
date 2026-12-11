@@ -122,7 +122,7 @@
 @layer page {
 	:root {
 		/* Grid of the desktop format: 12 columns */
-		--grid-gutter: 40px;
+		--grid-gutter: 40px; /* GRID_GUTTER in config.ts holds the same value */
 		--grid-margin: 4px; /* GRID_MARGIN in config.ts holds the same value */
 		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
 		/* --unit, sizes and shifts of the text are set by text-layer.ts */
@@ -329,6 +329,15 @@
 		font-size: var(--body-size);
 		line-height: calc(var(--line-units) * var(--unit));
 		visibility: hidden;
+		/* A text longer than the room on the screen scrolls inside its section.
+		   text-layer.ts sets the room as max-height. */
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+	}
+
+	.js .panel[data-scrolls] {
+		pointer-events: auto;
 	}
 
 	.js .panel__column {

@@ -6,7 +6,17 @@
 // always meet.
 
 import { LINE_UNITS, SECTION_PADDING, TICKER_SPEED } from "./config";
-import { fixedRow, linesStart, rowBottom, rowTop, sectionStart, soundRow, textRow, unitY } from "./layout";
+import {
+	fixedRow,
+	linesStart,
+	rowBottom,
+	rowTop,
+	sectionRoom,
+	sectionStart,
+	soundRow,
+	textRow,
+	unitY,
+} from "./layout";
 import { drawAll, soundLabel } from "./render";
 import { pixelScale, state, view, type Section } from "./state";
 
@@ -100,16 +110,38 @@ export function applyTypography() {
 	// The line moves its own size in font sizes per second
 	if (ticker) {
 		const seconds = ticker.item.offsetWidth / typography.tickerSize / TICKER_SPEED;
-		ticker.track.style.setProperty("--ticker-duration", `${seconds}s`);
+		setTickerDuration(ticker.track, seconds);
 	}
 }
 
-// The height of each section, in units, from the laid out HTML of its texts
+// A new duration would make the running animation jump to another point, so
+// it continues from the share of its way that it had already gone
+function setTickerDuration(track: HTMLElement, seconds: number) {
+	const animation = track.getAnimations()[0];
+	const timing = animation?.effect?.getComputedTiming();
+	const before = Number(timing?.duration);
+	const share = before > 0 && timing?.progress != null ? timing.progress : null;
+	track.style.setProperty("--ticker-duration", `${seconds}s`);
+	if (animation && share !== null && Math.abs(seconds * 1000 - before) > 0.5) {
+		animation.currentTime = share * seconds * 1000;
+	}
+}
+
+// The height of each section, in units, from the laid out HTML of its texts. A
+// text longer than the room on the screen scrolls inside its section.
 export function measureSections() {
 	const unit = view.canvas.height / state.unitCount / pixelScale();
 	for (const section of state.sections) {
-		const height = panel(section.textRow.name)?.getBoundingClientRect().height ?? 0;
-		section.units = Math.round((height / unit) * 10) / 10;
+		const content = panel(section.textRow.name);
+		if (!content) {
+			section.units = 0;
+			continue;
+		}
+		const room = Math.floor(sectionRoom(section) * 10) / 10;
+		content.style.maxHeight = `${room * unit}px`;
+		content.toggleAttribute("data-scrolls", content.scrollHeight > content.clientHeight + 1);
+		const height = content.getBoundingClientRect().height;
+		section.units = Math.min(room, Math.round((height / unit) * 10) / 10);
 	}
 }
 

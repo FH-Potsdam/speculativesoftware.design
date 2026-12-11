@@ -76,6 +76,8 @@ export const EDGE_CONTRAST = 0.3; // color change within that reach which counts
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column
+export const GRID_GUTTER = 40; // space between the columns of the desktop format
+export const HEADER_COLUMN = 4; // column in which the studio's title starts on the desktop
 
 // Windows narrower than this get the phone format
 export const MOBILE_QUERY = "(max-width: 767px)";

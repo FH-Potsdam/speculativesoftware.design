@@ -4,7 +4,9 @@ import {
 	BAR_TRACKING,
 	BAR_UNITS,
 	BODY_SIZE,
+	GRID_GUTTER,
 	GRID_MARGIN,
+	HEADER_COLUMN,
 	MAX_ROWS,
 	MIN_ROWS,
 	MIN_UNIT_REM,
@@ -101,7 +103,7 @@ export const soundRow = () => (textRow("sound") ?? textRow("header"))?.index ?? 
 export const fixedRow = () => state.textRows.find(({ fixed }) => fixed)?.index ?? -1;
 
 // Picks a unit count that divides the screen height into equal whole pixels.
-// Only even counts are used, so that the middle row sits exactly in the middle.
+// Only even counts are tried, which keeps the choice close to the preferred count.
 // If none of them divides the height, the preferred count is used and units
 // differ by at most one device pixel. No row is ever cut.
 // Units never get smaller than MIN_UNIT_REM: when zooming in or with a larger
@@ -151,13 +153,35 @@ export function setUnitCount(count: number) {
 export const unitY = (units: number) =>
 	Math.round((units * view.canvas.height) / state.unitCount);
 
-// How far the open sections move a row down, in units; negative = up
-function rowShift(i: number) {
+// How far the open sections move a row down, in units; negative = up. A
+// section can be left out, to get how far the other sections move the row.
+function rowShift(i: number, except?: Section) {
 	if (state.slots[i]!.textRow?.fixed) return 0;
-	return state.sections.reduce((sum, { textRow, shift, upShare }) => {
+	return state.sections.reduce((sum, section) => {
+		if (section === except) return sum;
+		const { textRow, shift, upShare } = section;
 		const up = shift * upShare;
 		return i <= textRow.index ? sum - up : sum + shift - up;
 	}, 0);
+}
+
+// Space that sections can open into, in units: below the fixed row, if there
+// is one, and above the bar of lines near the bottom
+export function topLimit() {
+	const fixed = fixedRow();
+	if (fixed < 0) return 0;
+	const { top, units } = state.slots[fixed]!;
+	return top + units;
+}
+
+export const bottomLimit = () => state.unitCount - BAR_ROWS_BELOW - BAR_UNITS;
+
+// Most units a section's lines can take up. A longer text scrolls inside them.
+export function sectionRoom({ textRow: row }: Section) {
+	const { top, units } = state.slots[row.index]!;
+	// The middle row can move up until it meets the top
+	const start = row.name === "main" ? topLimit() + units : top + units;
+	return Math.max(0, bottomLimit() - start);
 }
 
 export const rowTop = (i: number) => unitY(state.slots[i]!.top + rowShift(i));
@@ -172,10 +196,12 @@ export function sectionStart({ textRow: { index } }: Section) {
 }
 
 // Unit from which the lines of a section are placed. They stay where they are and
-// are uncovered while the section opens, downward or upward.
-export function linesStart({ textRow: { index }, units, upShare }: Section) {
+// are uncovered while the section opens, downward or upward, but follow their
+// row as other sections move it.
+export function linesStart(section: Section) {
+	const { textRow: { index }, units, upShare } = section;
 	const slot = state.slots[index]!;
-	return slot.top + slot.units - units * upShare;
+	return slot.top + slot.units + rowShift(index, section) - units * upShare;
 }
 
 // Index of the row at a vertical position, or -1 inside an information section
@@ -209,12 +235,14 @@ export function openAmount({ open, openFrom, toggledAt }: Section) {
 export const isOpening = ({ toggledAt }: Section) => secondsSince(toggledAt) < openDuration();
 
 // How a section shares its height between moving rows up and down. One that
-// opens downward also moves up what would not fit above the lines at the bottom.
+// opens downward also moves up what would not fit above the lines at the bottom,
+// but never further than the top of the screen or the fixed row.
 function upShare({ textRow: row, units }: Section) {
 	if (row.name !== "main" || units === 0) return 0;
-	const limit = state.unitCount - BAR_ROWS_BELOW - BAR_UNITS;
 	const slot = state.slots[row.index]!;
-	return Math.max(0, units - (limit - slot.top - slot.units)) / units;
+	const missing = units - (bottomLimit() - slot.top - slot.units);
+	const up = Math.min(missing, slot.top - topLimit());
+	return Math.max(0, up) / units;
 }
 
 export function updateShifts() {
@@ -266,14 +294,26 @@ export function createTypography(remPixels: number) {
 	const tickerHeight =
 		(metrics.mono.ascent + metrics.mono.descent + 2 * TICKER_PADDING) * tickerSize;
 
+	// The texts of the top rows shrink where they would not fit. Their width per
+	// pixel of font size, with the space after each letter:
+	const widthPerPixel = (text: string) =>
+		ctx.measureText(text).width / 100 + BAR_TRACKING * text.length;
 	const bodySize = BODY_SIZE * remPixels;
-	let barSize = bodySize * TOP_BAR_SCALE;
+	let barSize: number;
 	if (isMobile) {
-		// Shrunk on very narrow screens, so that the longest text still fits
-		const widthPerPixel = (text: string) =>
-			ctx.measureText(text).width / 100 + BAR_TRACKING * text.length;
+		// Each text has a row of its own and the whole width
 		const longest = Math.max(widthPerPixel(studio.title), widthPerPixel(SOUND_OFF));
 		barSize = Math.min(PHONE_BAR_SIZE * remPixels, width / longest);
+	} else {
+		// The sound switch ends a gutter before the studio's column, and the
+		// studio's title ends at the right margin
+		const column = (width - 11 * GRID_GUTTER) / 12;
+		const studioLeft = (HEADER_COLUMN - 1) * (column + GRID_GUTTER);
+		barSize = Math.min(
+			bodySize * TOP_BAR_SCALE,
+			(studioLeft - GRID_GUTTER) / widthPerPixel(SOUND_OFF),
+			(width - studioLeft) / widthPerPixel(studio.title),
+		);
 	}
 
 	state.typography = {

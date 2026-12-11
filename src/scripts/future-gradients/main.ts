@@ -258,6 +258,8 @@ function listen() {
 		(event) => {
 			// A pinch gesture or Ctrl + wheel zooms the page, which must keep working
 			if (event.ctrlKey) return;
+			// A section whose text does not fit scrolls it instead
+			if ((event.target as Element).closest?.(".panel[data-scrolls]")) return;
 			event.preventDefault();
 			const delta =
 				Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
