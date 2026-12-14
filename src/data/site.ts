@@ -19,7 +19,6 @@ export const exhibition = {
 	},
 	description:
   "“Fork the Future: Software as a Designed Medium” is an exhibition that explores software as the most dominant medium of our time. We continue to harvest software with little acknowledgement of its societal impacts.\n\nEvery piece of data, every interface, every algorithm and platform carries biased assumptions that determine our digital interactions, worldview and behavior, and yet, these assumptions are rarely challenged. Software is as society-shaping as our very own use of it. No app, no design, no interaction is neutral. The exhibition showcases ongoing research and design projects from students of M.A programme, Speculative Software Design Studio at University of Applied Sciences, Potsdam.",
-  metaDescription: "Exhibition “Fork the Future: Software as a Designed Medium” explores software as the dominant medium of our time. Open 22.01.–31.01.2027 at Galerie erstererster, Berlin."
 };
 
 export const studio = {
@@ -49,6 +48,6 @@ export const site = {
 		path: "/og-image.png",
 		width: 1200,
 		height: 630,
-		alt: "Fork the Future, 23.01. – 31.01.27, M.A. Speculative Software Studio, in white on blue and white gradient rows",
+		alt: "Exhibition “Fork the Future: Software as a Designed Medium” explores software as the dominant medium of our time. Open 22.01.–31.01.2027 at Galerie erstererster, Berlin.",
 	} as ShareImage | undefined,
 };

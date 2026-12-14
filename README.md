@@ -29,4 +29,4 @@ Pushing to `main` builds the site and publishes it to GitHub Pages.
 
 ## Still to be added
 
-- Meta description: `site.description` in `src/data/site.ts` is provisional.
+Nothing as of now.
