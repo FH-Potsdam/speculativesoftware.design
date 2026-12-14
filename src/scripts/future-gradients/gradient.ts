@@ -116,9 +116,7 @@ export function createGradient(scrolled: number, start: BandStart = randomBand()
 	);
 	const pace = (repeats * period) / LOOP_LENGTH;
 
-	const createBand = (
-		band: BandStart & { presence: number; next: () => number },
-	): Band => ({
+	const createBand = (band: BandStart & { presence: number; next: () => number }): Band => ({
 		center: wanderingBetween(0, 1, band.center),
 		halfWidth: wanderingBetween(0.04, 0.55, band.halfWidth),
 		solidShare: wanderingBetween(0, 0.6, band.solidShare),

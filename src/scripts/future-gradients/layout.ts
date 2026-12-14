@@ -150,8 +150,7 @@ export function setUnitCount(count: number) {
 }
 
 // Vertical position of a unit boundary, in canvas pixels
-export const unitY = (units: number) =>
-	Math.round((units * view.canvas.height) / state.unitCount);
+export const unitY = (units: number) => Math.round((units * view.canvas.height) / state.unitCount);
 
 // How far the open sections move a row down, in units; negative = up. A
 // section can be left out, to get how far the other sections move the row.
@@ -188,8 +187,7 @@ function roomBelow({ textRow: row }: Section) {
 }
 
 // Most units a section's lines can take up. A longer text scrolls inside them.
-export const sectionRoom = (section: Section) =>
-	Math.max(0, roomBelow(section) + maxUp(section));
+export const sectionRoom = (section: Section) => Math.max(0, roomBelow(section) + maxUp(section));
 
 export const rowTop = (i: number) => unitY(state.slots[i]!.top + rowShift(i));
 
@@ -206,7 +204,11 @@ export function sectionStart({ textRow: { index } }: Section) {
 // are uncovered while the section opens, downward or upward, but follow their
 // row as other sections move it.
 export function linesStart(section: Section) {
-	const { textRow: { index }, units, upShare } = section;
+	const {
+		textRow: { index },
+		units,
+		upShare,
+	} = section;
 	const slot = state.slots[index]!;
 	return slot.top + slot.units + rowShift(index, section) - units * upShare;
 }

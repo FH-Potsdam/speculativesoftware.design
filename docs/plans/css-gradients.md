@@ -19,11 +19,11 @@ Three versions were compared in a performance test: the spike page
 Main-thread time per frame in milliseconds, 82 rows, production build, M1 Pro.
 The 4× and 6× rows use Chrome's CPU throttling to stand in for slower devices:
 
-| CPU            | canvas | dom  | dom-lite |
-| -------------- | ------ | ---- | -------- |
-| full speed     | ~2.5   | ~2.5 | ~2.5     |
-| 4× slower      | 3.8    | 8.5  | 8.7      |
-| 6× slower      | 5.7    | 14.5 | 11.2     |
+| CPU        | canvas | dom  | dom-lite |
+| ---------- | ------ | ---- | -------- |
+| full speed | ~2.5   | ~2.5 | ~2.5     |
+| 4× slower  | 3.8    | 8.5  | 8.7      |
+| 6× slower  | 5.7    | 14.5 | 11.2     |
 
 At 60 fps there are about 16 ms per frame. The CSS versions cost two to three
 times as much on slow devices. The gradients change in every frame, so the

@@ -11,15 +11,7 @@ import {
 	SOUND_ON,
 } from "./config";
 import { strengthAt, visibleCenters } from "./gradient";
-import {
-	fixedRow,
-	isTextRow,
-	rowAt,
-	rowBottom,
-	rowTop,
-	sectionStart,
-	unitY,
-} from "./layout";
+import { fixedRow, isTextRow, rowAt, rowBottom, rowTop, sectionStart, unitY } from "./layout";
 import { Sound } from "./sound";
 import { pixelScale, secondsSince, state, view, type Section } from "./state";
 import { focusedRow, highlightRow, placeText } from "./text-layer";
@@ -126,9 +118,7 @@ function drawLineBar(hovered: number) {
 	const scale = pixelScale();
 	const lines = state.isMobile ? PHONE_BAR_LINES : BAR_LINES;
 	// Not rounded on phones, where a pixel more or less would show in the thickness
-	const width = state.isMobile
-		? PHONE_BAR_LINE_WIDTH * scale
-		: Math.round(BAR_LINE_WIDTH * scale);
+	const width = state.isMobile ? PHONE_BAR_LINE_WIDTH * scale : Math.round(BAR_LINE_WIDTH * scale);
 	const margin = Math.round(GRID_MARGIN * scale);
 	const step = (canvas.width - 2 * margin - width) / (lines - 1);
 	const base = state.unitCount - BAR_ROWS_BELOW;
@@ -151,7 +141,9 @@ function drawLineBar(hovered: number) {
 
 		for (const { i, from, to } of behind) {
 			const strength = isTextRow(i)
-				? isHighlighted(i, hovered) ? 0 : 1
+				? isHighlighted(i, hovered)
+					? 0
+					: 1
 				: shownStrength(i, (left + width / 2) / canvas.width, hovered);
 			ctx.fillStyle = blueAt(strength > 0.5 ? 0 : 1);
 			ctx.fillRect(left, from, width, to - from);

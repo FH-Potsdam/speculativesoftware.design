@@ -19,11 +19,11 @@ Pushing to `main` builds the site and publishes it to GitHub Pages.
 
 ## Where things are
 
-| What | Where |
-| --- | --- |
-| All texts, dates, venue, meta description | `src/data/site.ts` |
-| Metadata, Open Graph, JSON-LD | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
-| HTML of the page | `src/components/PageContent.astro` |
-| Gradients, rows, interaction, sound | `src/scripts/future-gradients/` (tuning in `config.ts`) |
-| Styles | `src/styles/globals.css` |
-| Plain text overview for agents, sitemap | `src/pages/llms.txt.ts`, `src/pages/sitemap.xml.ts` |
+| What                                      | Where                                                     |
+| ----------------------------------------- | --------------------------------------------------------- |
+| All texts, dates, venue, meta description | `src/data/site.ts`                                        |
+| Metadata, Open Graph, JSON-LD             | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
+| HTML of the page                          | `src/components/PageContent.astro`                        |
+| Gradients, rows, interaction, sound       | `src/scripts/future-gradients/` (tuning in `config.ts`)   |
+| Styles                                    | `src/styles/globals.css`                                  |
+| Plain text overview for agents, sitemap   | `src/pages/llms.txt.ts`, `src/pages/sitemap.xml.ts`       |

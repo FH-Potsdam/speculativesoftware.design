@@ -39,8 +39,7 @@ const panelHeights = new Map<string, number>();
 const toggle = (name: string) => toggles.get(name) ?? null;
 const panel = (name: string) => panels.get(name) ?? null;
 
-const rowOfToggle = (element: HTMLElement) =>
-	textRow(element.dataset.row as RowName)?.index ?? -1;
+const rowOfToggle = (element: HTMLElement) => textRow(element.dataset.row as RowName)?.index ?? -1;
 
 const isKeyboardFocused = (element: Element | null) =>
 	element !== null && element === document.activeElement && element.matches(":focus-visible");

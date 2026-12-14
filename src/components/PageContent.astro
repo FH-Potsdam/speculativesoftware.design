@@ -37,57 +37,57 @@ const line = main.map(({ text }) => text).join(" · ");
 <main class="content" data-page-content>
 	<h1 class="content__heading">{heading}</h1>
 
-	{
-		rows.map(({ id, texts }) => (
-			<div class="item">
-				<h2 class="item__heading">
-					<button
-						class:list={["row-text", "toggle", { ticker: id === "main" }]}
-						type="button"
-						data-row={id}
-						data-toggle
-						aria-expanded="true"
-						aria-controls={`panel-${id}`}
-						style={{ "--grid-col": texts[0]!.column }}
-					>
-						{id === "main" ? (
-							<span class="ticker__track" data-ticker-track>
-								<span class="ticker__item">{line}</span>
-							</span>
-						) : (
-							texts[0]!.text
-						)}
-					</button>
-				</h2>
-				<div class="panel" id={`panel-${id}`}>
-					{texts.map((text) => (
-						<div class="panel__column" style={gridVars(text)}>
-							{text.paragraphs.map((lines) => (
-								<p>
-									{lines.map((content, k) => (
-										<>
-											{k > 0 && <br />}
-											{parseLinks(content).map((part) =>
-												typeof part === "string" ? (
-													part
-												) : isExternal(part.href) ? (
-													<a href={part.href} target="_blank" rel="noopener noreferrer">
-														{part.text}
-													</a>
-												) : (
-													<a href={part.href}>{part.text}</a>
-												),
-											)}
-										</>
-									))}
-								</p>
-							))}
-						</div>
-					))}
-				</div>
+	{rows.map(({ id, texts }) => (
+		<div class="item">
+			<h2 class="item__heading">
+				<button
+					class:list={["row-text", "toggle", { ticker: id === "main" }]}
+					type="button"
+					data-row={id}
+					data-toggle
+					aria-expanded="true"
+					aria-controls={`panel-${id}`}
+					style={{ "--grid-col": texts[0]!.column }}
+				>
+					{id === "main" ? (
+						<span class="ticker__track" data-ticker-track>
+							<span class="ticker__item">{line}</span>
+						</span>
+					) : (
+						texts[0]!.text
+					)}
+				</button>
+			</h2>
+			<div class="panel" id={`panel-${id}`}>
+				{texts.map((text) => (
+					<div class="panel__column" style={gridVars(text)}>
+						{text.paragraphs.map((lines) => (
+							<p>
+								{lines.map((content, k) => (
+									<>
+										{k > 0 && <br />}
+										{parseLinks(content).map((part) =>
+											typeof part === "string" ? (
+												part
+											) : isExternal(part.href) ? (
+												<a href={part.href} target="_blank" rel="noopener noreferrer">
+													{part.text}
+												</a>
+											) : (
+												<a href={part.href}>{part.text}</a>
+											),
+										)}
+									</>
+								))}
+							</p>
+						))}
+					</div>
+				))}
 			</div>
-		))
-	}
+		</div>
+	))}
 
-	<button class="row-text sound" type="button" data-sound hidden>{SOUND_ON}</button>
+	<button class="row-text sound" type="button" data-sound hidden>
+		{SOUND_ON}
+	</button>
 </main>

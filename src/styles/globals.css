@@ -224,7 +224,9 @@
 	.js .row-text {
 		position: fixed;
 		top: 0;
-		left: calc(var(--grid-margin) + (var(--grid-col, 1) - 1) * (var(--col-width) + var(--grid-gutter)));
+		left: calc(
+			var(--grid-margin) + (var(--grid-col, 1) - 1) * (var(--col-width) + var(--grid-gutter))
+		);
 		/* Room for the focus outline, without moving the text */
 		margin: 0 0 0 -3px;
 		padding: 0 3px;

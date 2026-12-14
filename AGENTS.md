@@ -27,19 +27,19 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 
 ## Where things are
 
-| What | Where |
-| --- | --- |
-| All texts, dates, venue, meta description, share image | `src/data/site.ts` |
-| Turning that data into what the page shows | `src/lib/page-model.ts` |
-| Links inside texts (`[text](url)`, nothing else) | `src/lib/rich-text.ts` |
-| Metadata, Open Graph, JSON-LD | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
-| HTML of the page | `src/components/PageContent.astro` |
-| Gradients, rows, interaction, sound (canvas, client-side) | `src/scripts/future-gradients/` |
-| Tuning values for the gradients | `src/scripts/future-gradients/config.ts` |
-| Styles | `src/styles/globals.css` |
-| `/llms.txt`, `/robots.txt`, `/sitemap.xml` | `src/pages/*.ts` |
-| Fonts (local, set up in `astro.config.mjs`) | `src/assets/fonts/` |
-| Plans and decisions that are not code yet | `docs/plans/` |
+| What                                                      | Where                                                     |
+| --------------------------------------------------------- | --------------------------------------------------------- |
+| All texts, dates, venue, meta description, share image    | `src/data/site.ts`                                        |
+| Turning that data into what the page shows                | `src/lib/page-model.ts`                                   |
+| Links inside texts (`[text](url)`, nothing else)          | `src/lib/rich-text.ts`                                    |
+| Metadata, Open Graph, JSON-LD                             | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
+| HTML of the page                                          | `src/components/PageContent.astro`                        |
+| Gradients, rows, interaction, sound (canvas, client-side) | `src/scripts/future-gradients/`                           |
+| Tuning values for the gradients                           | `src/scripts/future-gradients/config.ts`                  |
+| Styles                                                    | `src/styles/globals.css`                                  |
+| `/llms.txt`, `/robots.txt`, `/sitemap.xml`                | `src/pages/*.ts`                                          |
+| Fonts (local, set up in `astro.config.mjs`)               | `src/assets/fonts/`                                       |
+| Plans and decisions that are not code yet                 | `docs/plans/`                                             |
 
 ## Conventions
 

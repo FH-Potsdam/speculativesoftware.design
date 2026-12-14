@@ -63,8 +63,7 @@ function soundSample(): SoundSample | null {
 	if (i < 0 || isTextRow(i)) return null;
 
 	const hovered = hoveredRow();
-	const at = (position: number) =>
-		shownStrength(i, Math.max(0, Math.min(1, position)), hovered);
+	const at = (position: number) => shownStrength(i, Math.max(0, Math.min(1, position)), hovered);
 	const x = state.pointerX / view.canvas.clientWidth;
 	return {
 		strength: at(x),
@@ -262,8 +261,7 @@ function listen() {
 			// A section whose text does not fit scrolls it instead
 			if ((event.target as Element).closest?.(".panel[data-scrolls]")) return;
 			event.preventDefault();
-			const delta =
-				Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+			const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
 			if (finePointer.matches) moveCross(event);
 			scrollRows(event.deltaMode === 1 ? delta * 16 : delta); // lines to pixels
 		},
@@ -342,15 +340,15 @@ function loadFonts() {
 
 	// Letters from which the vertical centering is derived
 	const sample = [studio.title, exhibition.dates, exhibition.title].join("");
-	void Promise.all(
-		[bodyFont(100), monoFont(100)].map((font) => document.fonts.load(font)),
-	).then(() => {
-		state.metrics = {
-			body: measureFont(bodyFont, sample),
-			mono: measureFont(monoFont, sample),
-		};
-		updateLayout();
-	});
+	void Promise.all([bodyFont(100), monoFont(100)].map((font) => document.fonts.load(font))).then(
+		() => {
+			state.metrics = {
+				body: measureFont(bodyFont, sample),
+				mono: measureFont(monoFont, sample),
+			};
+			updateLayout();
+		},
+	);
 }
 
 function start() {
