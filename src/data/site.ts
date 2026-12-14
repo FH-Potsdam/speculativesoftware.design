@@ -25,7 +25,7 @@ export const studio = {
 	title: "M.A. Speculative Software Studio",
 	university: "University of Applied Sciences Potsdam",
 	description:
-		"The [Master Studio Speculative Software](https://www.fh-potsdam.de/en/study-further-education/degree-programmes/design-ma#section-14549) at the [Design Department](https://www.fh-potsdam.de/en/study-further-education/departments/design-department) of the [Fachhochschule Potsdam](https://www.fh-potsdam.de/en) is dedicated to the design and exploration of creative, experimental software user interfaces. It is part of a full-time two-year Master programme led by Prof. Boris Müller.",
+		"The [Master Studio Speculative Software](https://interface.fh-potsdam.de/ma-speculative-software/) at the [Design Department](https://www.fh-potsdam.de/en/study-further-education/departments/design-department) of the [Fachhochschule Potsdam](https://www.fh-potsdam.de/en) is dedicated to the design and exploration of creative, experimental software user interfaces. It is part of a full-time two-year Master programme led by Prof. Boris Müller.",
 };
 
 /** The button that switches the noise on and off */
