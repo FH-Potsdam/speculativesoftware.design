@@ -1,1 +1,32 @@
 # speculativesoftware.design
+
+Website of the exhibition _Fork the Future: Software as a Designed Medium_,
+built with [Astro](https://astro.build).
+
+## Commands
+
+```sh
+mise install   # Node and pnpm, in the versions of mise.toml
+pnpm install
+pnpm dev       # development server at http://localhost:4321
+pnpm check     # type check
+pnpm format    # format all files with Prettier
+pnpm build     # static site in dist/
+pnpm preview   # serve dist/
+```
+
+Pushing to `main` builds the site and publishes it to GitHub Pages. Pushing any
+other branch (except Dependabot's) publishes a preview on bunny.net, at an address shown in the
+workflow run's summary and in the pull request; deleting the branch deletes the
+preview. Previews need the repository secret `BUNNYNET_API_KEY`.
+
+## Where things are
+
+| What                                      | Where                                                     |
+| ----------------------------------------- | --------------------------------------------------------- |
+| All texts, dates, venue, meta description | `src/data/site.ts`                                        |
+| Metadata, Open Graph, JSON-LD             | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
+| HTML of the page                          | `src/components/PageContent.astro`                        |
+| Gradients, rows, interaction, sound       | `src/scripts/future-gradients/` (tuning in `config.ts`)   |
+| Styles                                    | `src/styles/globals.css`                                  |
+| Plain text overview for agents, sitemap   | `src/pages/llms.txt.ts`, `src/pages/sitemap.xml.ts`       |

@@ -1,8 +1,48 @@
 // @ts-check
-import { defineConfig } from "astro/config";
+import { defineConfig, envField, fontProviders } from "astro/config";
 
 // https://astro.build/config
 export default defineConfig({
 	site: "https://speculativesoftware.design/",
 	base: "/",
+	env: {
+		schema: {
+			// Build with STAGING=true to keep search engines from indexing the site
+			STAGING: envField.boolean({ context: "server", access: "public", default: false }),
+		},
+	},
+	// The page is small: with its styles inside, it can be painted right away
+	build: { inlineStylesheets: "always" },
+	fonts: [
+		{
+			provider: fontProviders.local(),
+			name: "BDO Grotesk",
+			cssVariable: "--font-display",
+			fallbacks: ["Arial", "sans-serif"],
+			options: {
+				variants: [
+					{
+						src: ["./src/assets/fonts/BDOGrotesk-DemiBold.woff2"],
+						weight: 600,
+						style: "normal",
+					},
+				],
+			},
+		},
+		{
+			provider: fontProviders.local(),
+			name: "Geist Mono",
+			cssVariable: "--font-mono",
+			fallbacks: ["monospace"],
+			options: {
+				variants: [
+					{
+						src: ["./src/assets/fonts/GeistMono-Regular.woff2"],
+						weight: 400,
+						style: "normal",
+					},
+				],
+			},
+		},
+	],
 });

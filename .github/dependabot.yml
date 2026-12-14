@@ -1,0 +1,22 @@
+# Weekly update pull requests. CI checks and builds each one.
+# Node and pnpm themselves are pinned in mise.toml, which Dependabot does not read.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    versioning-strategy: increase
+    groups:
+      # Minor and patch updates arrive together in one pull request;
+      # major updates get one each.
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

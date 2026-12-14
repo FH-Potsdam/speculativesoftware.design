@@ -1,0 +1,92 @@
+---
+// The content of the page as semantic HTML. Without JavaScript it is the page
+// itself. With JavaScript it is placed on the rows of the canvas, which only
+// paints the gradients and backgrounds behind it. Either way, all text is real
+// text: readable by assistive technology and agents, zoomable, selectable and
+// translatable.
+import type { PageModel, PageText } from "../lib/page-model";
+import { parseLinks } from "../lib/rich-text";
+
+interface Props {
+	model: PageModel;
+}
+
+const { model } = Astro.props;
+const { heading, header, main, sound } = model;
+
+// Place of a section's lines on the 12-column grid (see globals.css)
+const gridVars = ({ column, lastColumn }: PageText) => ({
+	"--grid-col": column,
+	"--grid-last": lastColumn,
+});
+
+// The text rows, each with the texts whose lines it opens
+const rows = [
+	{ id: "header", texts: [header] },
+	{ id: "main", texts: main },
+];
+
+// Links to other websites open in a new tab
+const isExternal = (href: string) => new URL(href, Astro.url).origin !== Astro.url.origin;
+
+// The middle row shows its texts as one running line
+const line = main.map(({ text }) => text).join(" · ");
+---
+
+<main class="content" data-page-content>
+	<h1 class="content__heading">{heading}</h1>
+
+	{rows.map(({ id, texts }) => (
+		<div class="item">
+			<h2 class="item__heading">
+				<button
+					class:list={["row-text", "toggle", { ticker: id === "main" }]}
+					type="button"
+					data-row={id}
+					data-toggle
+					aria-expanded="true"
+					aria-controls={`panel-${id}`}
+					style={{ "--grid-col": texts[0]!.column }}
+				>
+					{id === "main" ? (
+						<span class="ticker__track" data-ticker-track>
+							<span class="ticker__item">{line}</span>
+						</span>
+					) : (
+						texts[0]!.text
+					)}
+				</button>
+			</h2>
+			<div class="panel" id={`panel-${id}`}>
+				{texts.map((text) => (
+					<div class="panel__column" style={gridVars(text)}>
+						{text.paragraphs.map((lines) => (
+							<p>
+								{lines.map((content, k) => (
+									<>
+										{k > 0 && <br />}
+										{parseLinks(content).map((part) =>
+											typeof part === "string" ? (
+												part
+											) : isExternal(part.href) ? (
+												<a href={part.href} target="_blank" rel="noopener noreferrer">
+													{part.text}
+												</a>
+											) : (
+												<a href={part.href}>{part.text}</a>
+											),
+										)}
+									</>
+								))}
+							</p>
+						))}
+					</div>
+				))}
+			</div>
+		</div>
+	))}
+
+	<button class="row-text sound" type="button" data-sound hidden>
+		{sound}
+	</button>
+</main>

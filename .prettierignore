@@ -1,0 +1,9 @@
+# Generated
+dist/
+.astro/
+pnpm-lock.yaml
+
+# Binary and third-party assets
+public/
+src/assets/
+LICENSE

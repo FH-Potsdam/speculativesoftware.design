@@ -1,0 +1,119 @@
+# A preview of every branch except main (and Dependabot's), on bunny.net.
+#
+# Each branch gets its own bunny site (created on its first push) with its own
+# address, sites-ftf-<branch>-<hash>-<suffix>.b-cdn.net. The site is built with
+# STAGING=true, so search engines don't index it. Deleting the branch deletes
+# the site.
+#
+# Needs the repository secret BUNNYNET_API_KEY (bunny.net > Account > API key).
+# The delete trigger runs this file from main, so cleanup only works once this
+# file is on main.
+
+name: Preview
+
+on:
+  push:
+    branches-ignore:
+      - main
+      # Dependabot runs without the repository's secrets
+      - "dependabot/**"
+  delete:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  # bunny sites is in public preview; update this version deliberately
+  BUNNY_CLI: "@bunny.net/cli@0.25.0"
+  BUNNYNET_API_KEY: ${{ secrets.BUNNYNET_API_KEY }}
+
+jobs:
+  deploy:
+    if: github.event_name != 'delete' && github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: preview/${{ github.ref_name }}
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install tools with mise
+        uses: jdx/mise-action@v5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+        env:
+          STAGING: "true"
+
+      - name: Name the site
+        id: site
+        run: .github/scripts/preview-site-name.sh "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Create the site on the first push
+        env:
+          SITE: ${{ steps.site.outputs.name }}
+        run: |
+          status=0
+          .github/scripts/preview-site-exists.sh "$SITE" || status=$?
+          case $status in
+            0) echo "Site $SITE exists" ;;
+            1) pnpm dlx "$BUNNY_CLI" sites create "$SITE" --no-link < /dev/null ;;
+            *) exit 1 ;;
+          esac
+
+      - name: Deploy
+        id: deploy
+        env:
+          SITE: ${{ steps.site.outputs.name }}
+        run: |
+          # On every run, in case an earlier run was cancelled right after creating the site
+          pnpm dlx "$BUNNY_CLI" sites ssl "$SITE" < /dev/null
+          # --keep 0: keep only the live and the previous deploy
+          result=$(pnpm dlx "$BUNNY_CLI" sites deploy dist --site "$SITE" --no-link --no-spa --keep 0 --output json < /dev/null)
+          echo "$result"
+          url=$(jq -r '.production // empty' <<< "$result")
+          if [ -z "$url" ]; then
+            echo "::error::Deployed, but bunny reports no address for $SITE."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview of \`$GITHUB_REF_NAME\`: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  delete:
+    if: github.event_name == 'delete' && github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install tools with mise
+        uses: jdx/mise-action@v5
+
+      - name: Name the site
+        id: site
+        env:
+          BRANCH: ${{ github.event.ref }}
+        run: .github/scripts/preview-site-name.sh "$BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Delete the site
+        env:
+          SITE: ${{ steps.site.outputs.name }}
+        run: |
+          status=0
+          .github/scripts/preview-site-exists.sh "$SITE" || status=$?
+          case $status in
+            0) pnpm dlx "$BUNNY_CLI" sites delete "$SITE" --force < /dev/null ;;
+            1) echo "No preview site $SITE; nothing to delete" ;;
+            *) exit 1 ;;
+          esac
