@@ -62,6 +62,9 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 
 - Pushing to `main` builds the site and deploys it to GitHub Pages
   (`.github/workflows/deploy.yml`).
+- Pushing any other branch (except Dependabot's) deploys a preview to its own bunny.net site,
+  built with `STAGING=true` (`.github/workflows/preview.yml`). The address is
+  in the workflow run's summary. Deleting the branch deletes the site.
 - Build with `STAGING=true` for any non-production deploy: the page then gets
   `noindex, nofollow` and `/robots.txt` leaves out the sitemap. Do not make
   `robots.txt` disallow crawling on staging: crawlers must be able to fetch the

@@ -15,7 +15,10 @@ pnpm build     # static site in dist/
 pnpm preview   # serve dist/
 ```
 
-Pushing to `main` builds the site and publishes it to GitHub Pages.
+Pushing to `main` builds the site and publishes it to GitHub Pages. Pushing any
+other branch (except Dependabot's) publishes a preview on bunny.net, at an address shown in the
+workflow run's summary and in the pull request; deleting the branch deletes the
+preview. Previews need the repository secret `BUNNYNET_API_KEY`.
 
 ## Where things are
 
