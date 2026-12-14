@@ -26,7 +26,3 @@ Pushing to `main` builds the site and publishes it to GitHub Pages.
 | Gradients, rows, interaction, sound | `src/scripts/future-gradients/` (tuning in `config.ts`) |
 | Styles | `src/styles/globals.css` |
 | Plain text overview for agents, sitemap | `src/pages/llms.txt.ts`, `src/pages/sitemap.xml.ts` |
-
-## Still to be added
-
-Nothing as of now.
