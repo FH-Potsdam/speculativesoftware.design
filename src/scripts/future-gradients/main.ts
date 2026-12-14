@@ -129,14 +129,30 @@ function closeSections() {
 
 // --- Sound ------------------------------------------------------------------
 
-// The choice is remembered, so that it also holds after a reload
-const soundChosen = () => sessionStorage.getItem(SOUND_KEY) === "on";
+// The choice is remembered, so that it also holds after a reload. A browser
+// that blocks site data throws on any use of sessionStorage; then the choice
+// lasts only until the page is left.
+function soundChosen() {
+	try {
+		return sessionStorage.getItem(SOUND_KEY) === "on";
+	} catch {
+		return false;
+	}
+}
+
+function rememberSound(on: boolean) {
+	try {
+		sessionStorage.setItem(SOUND_KEY, on ? "on" : "off");
+	} catch {
+		// not remembered
+	}
+}
 
 const setSound = (on: boolean) => (on ? Sound.start() : Sound.stop());
 
 function toggleSound() {
 	const on = !Sound.playing;
-	sessionStorage.setItem(SOUND_KEY, on ? "on" : "off");
+	rememberSound(on);
 	setSound(on);
 }
 
@@ -340,15 +356,16 @@ function loadFonts() {
 
 	// Letters from which the vertical centering is derived
 	const sample = [studio.title, exhibition.dates, exhibition.title].join("");
-	void Promise.all([bodyFont(100), monoFont(100)].map((font) => document.fonts.load(font))).then(
-		() => {
-			state.metrics = {
-				body: measureFont(bodyFont, sample),
-				mono: measureFont(monoFont, sample),
-			};
-			updateLayout();
-		},
-	);
+	// A font that fails to load leaves its fallback, which is measured instead
+	void Promise.allSettled(
+		[bodyFont(100), monoFont(100)].map((font) => document.fonts.load(font)),
+	).then(() => {
+		state.metrics = {
+			body: measureFont(bodyFont, sample),
+			mono: measureFont(monoFont, sample),
+		};
+		updateLayout();
+	});
 }
 
 function start() {
@@ -360,7 +377,10 @@ function start() {
 	const crossV = document.querySelector<HTMLElement>("[data-cross-v]");
 	const root = document.querySelector<HTMLElement>("[data-page-content]");
 	const ctx = canvas?.getContext("2d");
-	if (!canvas || !ctx || !crossH || !crossV || !root) return;
+	if (!canvas || !ctx || !crossH || !crossV || !root) {
+		document.documentElement.classList.remove("js"); // the plain page instead
+		return;
+	}
 	Object.assign(view, { canvas, ctx, crossH, crossV });
 
 	createRows();

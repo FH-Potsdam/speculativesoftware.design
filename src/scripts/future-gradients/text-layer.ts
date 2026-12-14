@@ -88,8 +88,9 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 			return;
 		}
 		const button = target.closest<HTMLElement>("[data-toggle]");
-		// The end of a drag that started on a text is not a click
-		if (button && !state.dragged) actions.activateRow(rowOfToggle(button));
+		// The end of a drag that started on a text is not a click. Enter and Space
+		// (detail 0) always are, even when the last pointer press was a drag.
+		if (button && (event.detail === 0 || !state.dragged)) actions.activateRow(rowOfToggle(button));
 	});
 
 	root.addEventListener("focusin", () => drawAll());

@@ -56,10 +56,24 @@ const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<
 		<Font cssVariable="--font-display" preload />
 		<Font cssVariable="--font-mono" preload />
 		<!-- Before the first paint: the canvas version replaces the plain HTML version,
-		     except with forced colors, which keep the plain page in the system's colors -->
+		     except with forced colors, which keep the plain page in the system's colors.
+		     If its script fails before the page is ready (it does not load, or throws),
+		     the plain page comes back. -->
 		<script is:inline>
 			if (!matchMedia("(forced-colors: active)").matches) {
-				document.documentElement.classList.add("js");
+				const root = document.documentElement;
+				root.classList.add("js");
+				addEventListener(
+					"error",
+					(event) => {
+						const scriptFailed =
+							event instanceof ErrorEvent || event.target instanceof HTMLScriptElement;
+						if (scriptFailed && !document.querySelector("[data-ready]")) {
+							root.classList.remove("js");
+						}
+					},
+					true,
+				);
 			}
 		</script>
 	</head>
