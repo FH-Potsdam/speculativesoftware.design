@@ -1,14 +1,71 @@
+# Instructions for coding agents
+
+Website of the exhibition _Fork the Future: Software as a Designed Medium_: a
+single static page built with Astro and published to GitHub Pages. No framework
+components and no CSS framework, only Astro, TypeScript and plain CSS.
+
+## Tools
+
+- Node and pnpm come from `mise.toml` (`mise install`). Use **pnpm**, never npm
+  or yarn; `pnpm-lock.yaml` is the lockfile.
+- Before you call a change done, run `pnpm check` (type check) and
+  `pnpm build`. CI runs both on every pull request and before each deploy.
+
 ## Development
 
 When starting the dev server, use background mode:
 
 ```
-astro dev --background
+pnpm astro dev --background
 ```
 
-Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
+Manage the background server with `pnpm astro dev stop`, `pnpm astro dev status`,
+and `pnpm astro dev logs`. It serves at http://localhost:4321.
 
-## Documentation
+## Where things are
+
+| What | Where |
+| --- | --- |
+| All texts, dates, venue, meta description, share image | `src/data/site.ts` |
+| Turning that data into what the page shows | `src/lib/page-model.ts` |
+| Links inside texts (`[text](url)`, nothing else) | `src/lib/rich-text.ts` |
+| Metadata, Open Graph, JSON-LD | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
+| HTML of the page | `src/components/PageContent.astro` |
+| Gradients, rows, interaction, sound (canvas, client-side) | `src/scripts/future-gradients/` |
+| Tuning values for the gradients | `src/scripts/future-gradients/config.ts` |
+| Styles | `src/styles/globals.css` |
+| `/llms.txt`, `/robots.txt`, `/sitemap.xml` | `src/pages/*.ts` |
+| Fonts (local, set up in `astro.config.mjs`) | `src/assets/fonts/` |
+| Plans and decisions that are not code yet | `docs/plans/` |
+
+## Conventions
+
+- **Content lives in `src/data/site.ts` only.** The page, its metadata,
+  `/llms.txt` and `/sitemap.xml` are all built from it, so change a text there
+  and nowhere else. Texts may contain Markdown-style links; use `plainText()`
+  wherever only plain text fits (meta tags, JSON-LD).
+- Keep dates consistent: the displayed `dates`, the ISO `startDate`/`endDate`,
+  and any dates written in descriptions or alt texts.
+- Put tuning numbers in `config.ts` with a comment on what they do and their
+  unit, rather than inline in the drawing code.
+- All text is real HTML on top of the canvas; the canvas only draws gradients.
+  Keep it that way for accessibility and search engines.
+- The page inlines its styles (`build.inlineStylesheets: "always"`). Keep the
+  page small and avoid adding dependencies without a good reason.
+- Plans for larger changes go in `docs/plans/<topic>.md` with a status line at
+  the top.
+
+## Builds and deploys
+
+- Pushing to `main` builds the site and deploys it to GitHub Pages
+  (`.github/workflows/deploy.yml`).
+- Build with `STAGING=true` for any non-production deploy: the page then gets
+  `noindex, nofollow` and `/robots.txt` leaves out the sitemap. Do not make
+  `robots.txt` disallow crawling on staging: crawlers must be able to fetch the
+  page to see its `noindex`.
+- Design variants are developed on branches named `feat/variant-*`.
+
+## Astro documentation
 
 Full documentation: https://docs.astro.build
 
@@ -16,7 +73,4 @@ Consult these guides before working on related tasks:
 
 - [Adding pages, dynamic routes, or middleware](https://docs.astro.build/en/guides/routing/)
 - [Working with Astro components](https://docs.astro.build/en/basics/astro-components/)
-- [Using React, Vue, Svelte, or other framework components](https://docs.astro.build/en/guides/framework-components/)
-- [Adding or managing content](https://docs.astro.build/en/guides/content-collections/)
-- [Adding styles or using Tailwind](https://docs.astro.build/en/guides/styling/)
-- [Supporting multiple languages](https://docs.astro.build/en/guides/internationalization/)
+- [Adding styles](https://docs.astro.build/en/guides/styling/)
