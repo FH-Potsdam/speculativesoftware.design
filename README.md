@@ -10,6 +10,7 @@ mise install   # Node and pnpm, in the versions of mise.toml
 pnpm install
 pnpm dev       # development server at http://localhost:4321
 pnpm check     # type check
+pnpm format    # format all files with Prettier
 pnpm build     # static site in dist/
 pnpm preview   # serve dist/
 ```

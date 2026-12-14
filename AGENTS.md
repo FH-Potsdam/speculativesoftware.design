@@ -8,8 +8,11 @@ components and no CSS framework, only Astro, TypeScript and plain CSS.
 
 - Node and pnpm come from `mise.toml` (`mise install`). Use **pnpm**, never npm
   or yarn; `pnpm-lock.yaml` is the lockfile.
-- Before you call a change done, run `pnpm check` (type check) and
-  `pnpm build`. CI runs both on every pull request and before each deploy.
+- Before you call a change done, run `pnpm format` (Prettier), `pnpm check`
+  (type check) and `pnpm build`. CI runs `pnpm format:check`, `pnpm check` and
+  `pnpm build` on every pull request; deploys run the type check and build.
+- Formatting is Prettier's job (`.prettierrc.json`, tabs from `.editorconfig`,
+  line width 100). Let it format; do not hand-format code.
 
 ## Development
 
