@@ -2,6 +2,28 @@
 // there; this module turns it into sound with the Web Audio API built into the
 // browser. The noise is generated here, so no sound files are needed.
 
+import {
+	BRIGHT,
+	BURST_FALL,
+	BURST_GRIT,
+	BURST_HITS,
+	BURST_PITCH,
+	BURST_VOLUME,
+	DARK,
+	DARK_BOOST,
+	FADE,
+	GLIDE,
+	MASTER_VOLUME,
+	NEUTRAL,
+	NOISE_DUCK,
+	NOISE_SECONDS,
+	ROW_OCTAVES,
+	SOFT,
+	STEREO,
+	VOLUME,
+	WHISTLE,
+} from "./config";
+
 /** What lies under the cursor, or null away from the gradients */
 export interface SoundSample {
 	strength: number; // 0 = white, 1 = full color
@@ -26,29 +48,6 @@ interface Chain {
 	panner: StereoPannerNode;
 	power: GainNode;
 }
-
-// Tuning
-const MASTER_VOLUME = 1; // overall loudness
-const BRIGHT = 6000; // pitch of the noise over white, in hertz...
-const DARK = 160; // ...and over full color
-const ROW_OCTAVES = 1.5; // pitch difference between the top and the bottom row
-const SOFT = 0.6; // narrowness of the tone: low = broad hiss...
-const WHISTLE = 12; // ...high = whistle, reached at a sharp color change
-const VOLUME = 0.5; // loudness over a gradient
-const DARK_BOOST = 0.9; // extra loudness for low pitches, which sound quieter
-const STEREO = 0.8; // how far the sound moves to the left and right
-const NEUTRAL: Settings = { frequency: 1100, q: SOFT, volume: 0.14, pan: 0 }; // away from gradients
-// Burst when the colors invert: a low, distorted growl in a few hard hits
-const BURST_VOLUME = 0.3; // loudness
-const BURST_PITCH = 92; // pitch at the start, in hertz...
-const BURST_FALL = 0.45; // ...and the share of it that is left at the end
-const BURST_GRIT = 14; // distortion: higher is more aggressive
-const BURST_HITS = 6; // separate hits within the burst
-const NOISE_DUCK = 0.85; // how far the noise steps back for the burst
-
-const GLIDE = 0.04; // seconds the sound takes to follow a change
-const FADE = 0.15; // seconds to fade in or out when switched
-const NOISE_SECONDS = 6; // length of the noise that is repeated
 
 // Blends two pitches evenly as heard, which is by ratio
 const mixPitch = (a: number, b: number, share: number) => a * (b / a) ** share;

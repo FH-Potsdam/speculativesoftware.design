@@ -1,4 +1,4 @@
-import { studio } from "../../data/site";
+import { soundSwitch, studio } from "../../data/site";
 import {
 	BAR_ROWS_BELOW,
 	BAR_TRACKING,
@@ -13,7 +13,6 @@ import {
 	PHONE_BAR_SIZE,
 	PHONE_TICKER_SCALE,
 	PREFERRED_ROWS,
-	SOUND_OFF,
 	TEXT_ROW_UNITS,
 	TICKER_PADDING,
 	TICKER_SAMPLE,
@@ -310,12 +309,12 @@ export function createTypography(remPixels: number, barRoom: { sound: number; st
 	let barSize: number;
 	if (isMobile) {
 		// Each text has a row of its own and the whole width
-		const longest = Math.max(widthPerPixel(studio.title), widthPerPixel(SOUND_OFF));
+		const longest = Math.max(widthPerPixel(studio.title), widthPerPixel(soundSwitch.off));
 		barSize = Math.min(PHONE_BAR_SIZE * remPixels, width / longest);
 	} else {
 		barSize = Math.min(
 			bodySize * TOP_BAR_SCALE,
-			barRoom.sound / widthPerPixel(SOUND_OFF),
+			barRoom.sound / widthPerPixel(soundSwitch.off),
 			barRoom.studio / widthPerPixel(studio.title),
 		);
 	}

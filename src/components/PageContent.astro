@@ -4,7 +4,6 @@
 // paints the gradients and backgrounds behind it. Either way, all text is real
 // text: readable by assistive technology and agents, zoomable, selectable and
 // translatable.
-import { SOUND_ON } from "../scripts/future-gradients/config";
 import type { PageModel, PageText } from "../lib/page-model";
 import { parseLinks } from "../lib/rich-text";
 
@@ -13,7 +12,7 @@ interface Props {
 }
 
 const { model } = Astro.props;
-const { heading, header, main } = model;
+const { heading, header, main, sound } = model;
 
 // Place of a section's lines on the 12-column grid (see globals.css)
 const gridVars = ({ column, lastColumn }: PageText) => ({
@@ -88,6 +87,6 @@ const line = main.map(({ text }) => text).join(" · ");
 	))}
 
 	<button class="row-text sound" type="button" data-sound hidden>
-		{SOUND_ON}
+		{sound}
 	</button>
 </main>

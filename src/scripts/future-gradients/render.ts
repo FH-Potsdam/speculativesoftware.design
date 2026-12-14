@@ -1,3 +1,4 @@
+import { soundSwitch } from "../../data/site";
 import {
 	BAR_LINE_WIDTH,
 	BAR_LINES,
@@ -7,8 +8,6 @@ import {
 	INVERT_FADE,
 	PHONE_BAR_LINE_WIDTH,
 	PHONE_BAR_LINES,
-	SOUND_OFF,
-	SOUND_ON,
 } from "./config";
 import { strengthAt, visibleCenters } from "./gradient";
 import { fixedRow, isTextRow, rowAt, rowBottom, rowTop, sectionStart, unitY } from "./layout";
@@ -41,7 +40,7 @@ const rowInversion = (i: number, hovered: number) => (i === hovered ? 1 : invers
 // Inverting turns a blue strength of x into 1 - x
 const invert = (strength: number, level: number) => strength + level * (1 - 2 * strength);
 
-export const soundLabel = () => (Sound.playing ? SOUND_OFF : SOUND_ON);
+export const soundLabel = () => (Sound.playing ? soundSwitch.off : soundSwitch.on);
 
 /** Strength of the blue a gradient row shows at a horizontal position (share of the screen width) */
 export function shownStrength(i: number, x: number, hovered = hoveredRow()) {

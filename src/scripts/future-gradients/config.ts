@@ -68,11 +68,33 @@ export const AUTO_SPEED = 0.06; // scroll distance per second, in screen widths
 export const AUTO_PAUSE = 0.5; // seconds after the user's last scrolling until it resumes
 
 // Sound
-export const SOUND_ON = "Turn Noise On"; // text that switches the sound on...
-export const SOUND_OFF = "Turn Noise Off"; // ...and, while it plays, off again
 export const SOUND_KEY = "sound"; // sessionStorage key that remembers the choice
 export const EDGE_REACH = 0.015; // distance to each side of the cursor in which a color change is heard, in screen widths
 export const EDGE_CONTRAST = 0.3; // color change within that reach which counts as fully sharp
+
+// How the sound follows the gradients (sound.ts)
+export const MASTER_VOLUME = 1; // overall loudness
+export const BRIGHT = 6000; // pitch of the noise over white, in hertz...
+export const DARK = 160; // ...and over full color
+export const ROW_OCTAVES = 1.5; // pitch difference between the top and the bottom row
+export const SOFT = 0.6; // narrowness of the tone: low = broad hiss...
+export const WHISTLE = 12; // ...high = whistle, reached at a sharp color change
+export const VOLUME = 0.5; // loudness over a gradient
+export const DARK_BOOST = 0.9; // extra loudness for low pitches, which sound quieter
+export const STEREO = 0.8; // how far the sound moves to the left and right
+export const NEUTRAL = { frequency: 1100, q: SOFT, volume: 0.14, pan: 0 }; // away from gradients: pitch in hertz, narrowness, loudness, left (-1) to right (1)
+
+// Burst when the colors invert: a low, distorted growl in a few hard hits
+export const BURST_VOLUME = 0.3; // loudness
+export const BURST_PITCH = 92; // pitch at the start, in hertz...
+export const BURST_FALL = 0.45; // ...and the share of it that is left at the end
+export const BURST_GRIT = 14; // distortion: higher is more aggressive
+export const BURST_HITS = 6; // separate hits within the burst
+export const NOISE_DUCK = 0.85; // how far the noise steps back for the burst
+
+export const GLIDE = 0.04; // seconds the sound takes to follow a change
+export const FADE = 0.15; // seconds to fade in or out when switched
+export const NOISE_SECONDS = 6; // length of the noise that is repeated
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column

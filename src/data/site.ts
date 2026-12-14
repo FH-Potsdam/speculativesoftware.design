@@ -28,6 +28,13 @@ export const studio = {
 		"The [Master Studio Speculative Software](https://www.fh-potsdam.de/en/study-further-education/degree-programmes/design-ma#section-14549) at the [Design Department](https://www.fh-potsdam.de/en/study-further-education/departments/design-department) of the [Fachhochschule Potsdam](https://www.fh-potsdam.de/en) is dedicated to the design and exploration of creative, experimental software user interfaces. It is part of a full-time two-year Master programme led by Prof. Boris Müller.",
 };
 
+/** The button that switches the noise on and off */
+export const soundSwitch = {
+	on: "Turn Noise On",
+	/** While the noise plays */
+	off: "Turn Noise Off",
+};
+
 /** The preview image of a shared link */
 interface ShareImage {
 	/** Path of a file in public/, such as "/og-image.png" */
