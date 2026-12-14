@@ -13,6 +13,8 @@ export interface TextRow {
 	opens?: boolean;
 	/** Stays in place on the screen, on top of the rows that sections move */
 	fixed?: boolean;
+	/** Its section may move it and the rows above up, where the lines would not fit below */
+	growsUp?: boolean;
 }
 
 /** A row of the screen, a text row or a gradient row */
@@ -92,5 +94,8 @@ export const state = {
 
 /** CSS to canvas pixels */
 export const pixelScale = () => view.canvas.width / view.canvas.clientWidth;
+
+/** Height of one unit, in CSS pixels */
+export const unitPixels = () => view.canvas.height / state.unitCount / pixelScale();
 
 export const secondsSince = (time: number) => (performance.now() - time) / 1000;

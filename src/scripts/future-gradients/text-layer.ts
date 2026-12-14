@@ -5,7 +5,7 @@
 // geometry from layout.ts sets the vertical positions, so text and canvas
 // always meet.
 
-import { LINE_UNITS, SECTION_PADDING, TICKER_SPEED } from "./config";
+import { GRID_MARGIN, LINE_UNITS, SECTION_PADDING, TICKER_SPEED } from "./config";
 import {
 	fixedRow,
 	linesStart,
@@ -18,9 +18,9 @@ import {
 	unitY,
 } from "./layout";
 import { drawAll, soundLabel } from "./render";
-import { pixelScale, state, view, type Section } from "./state";
+import { pixelScale, state, unitPixels, view, type RowName, type Section } from "./state";
 
-export interface TextActions {
+interface TextActions {
 	/** A text row was activated, as by a click on it */
 	activateRow(row: number): void;
 	closeSections(): void;
@@ -30,12 +30,17 @@ export interface TextActions {
 let root: HTMLElement | null = null;
 let soundButton: HTMLButtonElement | null = null;
 let ticker: { track: HTMLElement; item: HTMLElement } | null = null;
+// The buttons and sections of the text rows, found once, by row name
+const toggles = new Map<string, HTMLElement>();
+const panels = new Map<string, HTMLElement>();
+// Heights of the sections in CSS pixels, as last measured
+const panelHeights = new Map<string, number>();
 
-const toggle = (name: string) => root?.querySelector<HTMLElement>(`[data-row="${name}"]`) ?? null;
-const panel = (name: string) => root?.querySelector<HTMLElement>(`#panel-${name}`) ?? null;
+const toggle = (name: string) => toggles.get(name) ?? null;
+const panel = (name: string) => panels.get(name) ?? null;
 
 const rowOfToggle = (element: HTMLElement) =>
-	textRow(element.dataset.row as "header" | "main")?.index ?? -1;
+	textRow(element.dataset.row as RowName)?.index ?? -1;
 
 const isKeyboardFocused = (element: Element | null) =>
 	element !== null && element === document.activeElement && element.matches(":focus-visible");
@@ -60,6 +65,12 @@ export function highlightRow(i: number, on: boolean) {
 export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 	root = element;
 	soundButton = root.querySelector<HTMLButtonElement>("[data-sound]");
+	for (const button of root.querySelectorAll<HTMLElement>("[data-row]")) {
+		const name = button.dataset.row!;
+		toggles.set(name, button);
+		const content = root.querySelector<HTMLElement>(`#panel-${name}`);
+		if (content) panels.set(name, content);
+	}
 
 	// A copy follows the running line, so that it starts over without a gap
 	const track = root.querySelector<HTMLElement>("[data-ticker-track]");
@@ -96,7 +107,7 @@ export function applyTypography() {
 	if (!typography) return;
 	const style = document.documentElement.style;
 	const set = (name: string, value: number) => style.setProperty(name, `${value}px`);
-	set("--unit", view.canvas.height / state.unitCount / pixelScale());
+	set("--unit", unitPixels());
 	set("--body-size", typography.bodySize);
 	set("--body-shift", typography.bodyShift);
 	set("--bar-size", typography.barSize);
@@ -107,32 +118,36 @@ export function applyTypography() {
 	style.setProperty("--section-padding", String(SECTION_PADDING));
 	root?.toggleAttribute("data-ready", true);
 
-	// The line moves its own size in font sizes per second
-	if (ticker) {
-		const seconds = ticker.item.offsetWidth / typography.tickerSize / TICKER_SPEED;
-		setTickerDuration(ticker.track, seconds);
+	// The line moves its own size in font sizes per second. Its width grows with
+	// its font size, so the duration is the same for every window size and is
+	// set only once: a new one would make the running line jump.
+	const { track, item } = ticker ?? {};
+	if (track && item && !track.style.getPropertyValue("--ticker-duration")) {
+		const seconds = item.offsetWidth / typography.tickerSize / TICKER_SPEED;
+		track.style.setProperty("--ticker-duration", `${seconds}s`);
 	}
 }
 
-// A new duration would make the running animation jump to another point, so
-// it continues from the share of its way that it had already gone
-function setTickerDuration(track: HTMLElement, seconds: number) {
-	const animation = track.getAnimations()[0];
-	const timing = animation?.effect?.getComputedTiming();
-	const before = Number(timing?.duration);
-	const share = before > 0 && timing?.progress != null ? timing.progress : null;
-	track.style.setProperty("--ticker-duration", `${seconds}s`);
-	if (animation && share !== null && Math.abs(seconds * 1000 - before) > 0.5) {
-		animation.currentTime = share * seconds * 1000;
-	}
+/** Width that each text of the desktop's top row has, in CSS pixels, from the grid in CSS */
+export function barRoom() {
+	const header = toggle("header");
+	const width = view.canvas.clientWidth;
+	if (!header) return { sound: width, studio: width };
+	const styles = getComputedStyle(header);
+	const studioLeft = parseFloat(styles.left);
+	const gutter = parseFloat(styles.getPropertyValue("--grid-gutter")) || 0;
+	// The sound switch, in the first column, ends a gutter before the studio's
+	// title, which ends at the right margin
+	return { sound: studioLeft - GRID_MARGIN - gutter, studio: width - GRID_MARGIN - studioLeft };
 }
 
 // The height of each section, in units, from the laid out HTML of its texts. A
 // text longer than the room on the screen scrolls inside its section.
 export function measureSections() {
-	const unit = view.canvas.height / state.unitCount / pixelScale();
+	const unit = unitPixels();
 	for (const section of state.sections) {
-		const content = panel(section.textRow.name);
+		const { name } = section.textRow;
+		const content = panel(name);
 		if (!content) {
 			section.units = 0;
 			continue;
@@ -141,6 +156,7 @@ export function measureSections() {
 		content.style.maxHeight = `${room * unit}px`;
 		content.toggleAttribute("data-scrolls", content.scrollHeight > content.clientHeight + 1);
 		const height = content.getBoundingClientRect().height;
+		panelHeights.set(name, height);
 		section.units = Math.min(room, Math.round((height / unit) * 10) / 10);
 	}
 }
@@ -160,15 +176,13 @@ export function syncPanels() {
 	}
 }
 
-function placeOnRow(element: HTMLElement, i: number) {
-	const scale = pixelScale();
+function placeOnRow(element: HTMLElement, i: number, scale: number) {
 	element.style.top = `${rowTop(i) / scale}px`;
 	element.style.height = element.style.lineHeight = `${(rowBottom(i) - rowTop(i)) / scale}px`;
 }
 
 // The lines of a section stay in place and are uncovered as it opens
-function placePanel(content: HTMLElement, section: Section, height: number) {
-	const scale = pixelScale();
+function placePanel(content: HTMLElement, section: Section, height: number, scale: number) {
 	const top = unitY(linesStart(section)) / scale;
 	const open = unitY(sectionStart(section)) / scale;
 	const end = unitY(sectionStart(section) + section.shift) / scale;
@@ -183,29 +197,28 @@ function placePanel(content: HTMLElement, section: Section, height: number) {
 // Places every text on its row. Called with every drawing, as rows move.
 export function placeText() {
 	if (!root || !state.typography) return;
-
-	// Heights are read before anything is moved, so the layout runs only once
-	const panels = state.sections.flatMap((section) => {
-		const content = panel(section.textRow.name);
-		return content ? [{ content, section, height: content.getBoundingClientRect().height }] : [];
-	});
+	// Read once, as each read after a change of style would make the browser lay out again
+	const scale = pixelScale();
+	const fixed = fixedRow();
 
 	for (const row of state.textRows) {
 		const button = toggle(row.name);
 		if (!button) continue;
-		placeOnRow(button, row.index);
+		placeOnRow(button, row.index, scale);
 		// A row that has moved under the fixed row must not show its text there
-		const fixed = fixedRow();
-		const covered =
-			fixed < 0 || row.fixed ? 0 : (rowBottom(fixed) - rowTop(row.index)) / pixelScale();
+		const covered = fixed < 0 || row.fixed ? 0 : (rowBottom(fixed) - rowTop(row.index)) / scale;
 		button.style.clipPath = covered > 0 ? `inset(${covered}px 0 0 0)` : "";
 	}
-	for (const { content, section, height } of panels) placePanel(content, section, height);
+	for (const section of state.sections) {
+		const { name } = section.textRow;
+		const content = panel(name);
+		if (content) placePanel(content, section, panelHeights.get(name) ?? 0, scale);
+	}
 
 	if (soundButton) {
 		soundButton.hidden = false;
 		const label = soundLabel();
 		if (soundButton.textContent !== label) soundButton.textContent = label;
-		placeOnRow(soundButton, soundRow());
+		placeOnRow(soundButton, soundRow(), scale);
 	}
 }

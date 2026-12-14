@@ -4,9 +4,7 @@ import {
 	BAR_TRACKING,
 	BAR_UNITS,
 	BODY_SIZE,
-	GRID_GUTTER,
 	GRID_MARGIN,
-	HEADER_COLUMN,
 	MAX_ROWS,
 	MIN_ROWS,
 	MIN_UNIT_REM,
@@ -32,6 +30,7 @@ import {
 	type Section,
 	type Slot,
 	type TextRow,
+	unitPixels,
 } from "./state";
 
 // --- Page structure ---------------------------------------------------------
@@ -39,7 +38,7 @@ import {
 // The middle row is as high as its running line needs
 const tickerUnits = () => {
 	if (!state.typography) return 8;
-	return state.typography.tickerHeight / (view.canvas.clientHeight / state.unitCount);
+	return state.typography.tickerHeight / unitPixels();
 };
 
 // It sits at the center of the screen
@@ -49,6 +48,7 @@ const mainRow = (): TextRow => ({
 	units: tickerUnits,
 	index: 0,
 	opens: true,
+	growsUp: true,
 });
 
 // The studio's row lies at the top, and also holds the sound switch
@@ -167,22 +167,29 @@ function rowShift(i: number, except?: Section) {
 
 // Space that sections can open into, in units: below the fixed row, if there
 // is one, and above the bar of lines near the bottom
-export function topLimit() {
+function topLimit() {
 	const fixed = fixedRow();
 	if (fixed < 0) return 0;
 	const { top, units } = state.slots[fixed]!;
 	return top + units;
 }
 
-export const bottomLimit = () => state.unitCount - BAR_ROWS_BELOW - BAR_UNITS;
+const bottomLimit = () => state.unitCount - BAR_ROWS_BELOW - BAR_UNITS;
+
+// How far a section may move its row up, in units: until the row meets the top
+function maxUp({ textRow: row }: Section) {
+	return row.growsUp ? Math.max(0, state.slots[row.index]!.top - topLimit()) : 0;
+}
+
+// Room below a section's row while it is closed, in units
+function roomBelow({ textRow: row }: Section) {
+	const { top, units } = state.slots[row.index]!;
+	return bottomLimit() - top - units;
+}
 
 // Most units a section's lines can take up. A longer text scrolls inside them.
-export function sectionRoom({ textRow: row }: Section) {
-	const { top, units } = state.slots[row.index]!;
-	// The middle row can move up until it meets the top
-	const start = row.name === "main" ? topLimit() + units : top + units;
-	return Math.max(0, bottomLimit() - start);
-}
+export const sectionRoom = (section: Section) =>
+	Math.max(0, roomBelow(section) + maxUp(section));
 
 export const rowTop = (i: number) => unitY(state.slots[i]!.top + rowShift(i));
 
@@ -237,12 +244,10 @@ export const isOpening = ({ toggledAt }: Section) => secondsSince(toggledAt) < o
 // How a section shares its height between moving rows up and down. One that
 // opens downward also moves up what would not fit above the lines at the bottom,
 // but never further than the top of the screen or the fixed row.
-function upShare({ textRow: row, units }: Section) {
-	if (row.name !== "main" || units === 0) return 0;
-	const slot = state.slots[row.index]!;
-	const missing = units - (bottomLimit() - slot.top - slot.units);
-	const up = Math.min(missing, slot.top - topLimit());
-	return Math.max(0, up) / units;
+function upShare(section: Section) {
+	if (section.units === 0) return 0;
+	const missing = section.units - roomBelow(section);
+	return Math.max(0, Math.min(missing, maxUp(section))) / section.units;
 }
 
 export function updateShifts() {
@@ -278,8 +283,9 @@ function textShift(font: (size: number) => string, metrics: FontMetrics, size: n
 	return (letters - line) / 2;
 }
 
-// Font sizes for the current window size
-export function createTypography(remPixels: number) {
+// Font sizes for the current window size. barRoom is the width that each text of
+// the desktop's top row has, in CSS pixels.
+export function createTypography(remPixels: number, barRoom: { sound: number; studio: number }) {
 	const { canvas, ctx } = view;
 	const { metrics, isMobile } = state;
 	if (!metrics) return;
@@ -305,14 +311,10 @@ export function createTypography(remPixels: number) {
 		const longest = Math.max(widthPerPixel(studio.title), widthPerPixel(SOUND_OFF));
 		barSize = Math.min(PHONE_BAR_SIZE * remPixels, width / longest);
 	} else {
-		// The sound switch ends a gutter before the studio's column, and the
-		// studio's title ends at the right margin
-		const column = (width - 11 * GRID_GUTTER) / 12;
-		const studioLeft = (HEADER_COLUMN - 1) * (column + GRID_GUTTER);
 		barSize = Math.min(
 			bodySize * TOP_BAR_SCALE,
-			(studioLeft - GRID_GUTTER) / widthPerPixel(SOUND_OFF),
-			(width - studioLeft) / widthPerPixel(studio.title),
+			barRoom.sound / widthPerPixel(SOUND_OFF),
+			barRoom.studio / widthPerPixel(studio.title),
 		);
 	}
 

@@ -25,7 +25,7 @@ import { pixelScale, secondsSince, state, view, type Section } from "./state";
 import { focusedRow, highlightRow, placeText } from "./text-layer";
 
 // Blue at the given opacity over white: only the red and green channels change
-export function blueAt(opacity: number, alpha = 1) {
+function blueAt(opacity: number, alpha = 1) {
 	const v = Math.round(255 * (1 - opacity));
 	return `rgba(${v}, ${v}, 255, ${alpha})`;
 }
@@ -33,8 +33,9 @@ export function blueAt(opacity: number, alpha = 1) {
 // The row under the mouse or pen, or under a touching finger
 export const hoveredRow = () => (state.pointerY === null ? -1 : rowAt(state.pointerY));
 
-// A text row swaps its colors while hovered or while a text in it has the keyboard focus
-const isHighlighted = (i: number) => hoveredRow() === i || focusedRow() === i;
+// A text row swaps its colors while hovered or while a text in it has the keyboard
+// focus. The hovered row is passed in, as it takes a search through all rows.
+const isHighlighted = (i: number, hovered: number) => hovered === i || focusedRow() === i;
 
 // 1 = colors fully inverted (at the moment of the click), 0 = original colors
 export function inversionLevel() {
@@ -43,18 +44,20 @@ export function inversionLevel() {
 
 // How far the colors of a row are inverted, 1 = fully. The row under the
 // pointer stays inverted while it is hovered.
-export const rowInversion = (i: number) => (i === hoveredRow() ? 1 : inversionLevel());
+const rowInversion = (i: number, hovered: number) => (i === hovered ? 1 : inversionLevel());
+
+// Inverting turns a blue strength of x into 1 - x
+const invert = (strength: number, level: number) => strength + level * (1 - 2 * strength);
 
 export const soundLabel = () => (Sound.playing ? SOUND_OFF : SOUND_ON);
 
 /** Strength of the blue a gradient row shows at a horizontal position (share of the screen width) */
-export function shownStrength(i: number, x: number) {
-	const color = strengthAt(state.rows[i]!, x, state.scrolled);
-	return color + rowInversion(i) * (1 - 2 * color);
+export function shownStrength(i: number, x: number, hovered = hoveredRow()) {
+	return invert(strengthAt(state.rows[i]!, x, state.scrolled), rowInversion(i, hovered));
 }
 
-function drawTextRow(i: number, top: number, bottom: number) {
-	const highlighted = isHighlighted(i);
+function drawTextRow(i: number, top: number, bottom: number, hovered: number) {
+	const highlighted = isHighlighted(i, hovered);
 	view.ctx.fillStyle = blueAt(highlighted ? 0 : 1);
 	view.ctx.fillRect(0, top, view.canvas.width, bottom - top);
 	highlightRow(i, highlighted);
@@ -71,7 +74,7 @@ function drawSection(section: Section) {
 
 // --- Rows -------------------------------------------------------------------
 
-export function drawRow(i: number) {
+function drawRow(i: number, hovered: number) {
 	const { canvas, ctx } = view;
 	const row = state.rows[i];
 	const top = rowTop(i);
@@ -81,14 +84,12 @@ export function drawRow(i: number) {
 	if (!row || top >= canvas.height) return; // pushed off screen by a section
 
 	if (isTextRow(i)) {
-		drawTextRow(i, top, bottom);
+		drawTextRow(i, top, bottom, hovered);
 		return;
 	}
 
-	// Inverting turns a blue strength of x into 1 - x
-	const level = rowInversion(i);
-	const shade = (strength: number, alpha?: number) =>
-		blueAt(strength + level * (1 - 2 * strength), alpha);
+	const level = rowInversion(i, hovered);
+	const shade = (strength: number, alpha?: number) => blueAt(invert(strength, level), alpha);
 
 	ctx.fillStyle = shade(row.background.value);
 	ctx.fillRect(0, top, canvas.width, height);
@@ -120,7 +121,7 @@ export function drawRow(i: number) {
 // The line bar is fixed to the screen and lies on top of the rows. Each line
 // takes the opposite of what is behind it: white on blue and blue on white. The
 // outer lines keep the side margin to the screen edges.
-export function drawLineBar() {
+function drawLineBar(hovered: number) {
 	const { canvas, ctx } = view;
 	const scale = pixelScale();
 	const lines = state.isMobile ? PHONE_BAR_LINES : BAR_LINES;
@@ -150,8 +151,8 @@ export function drawLineBar() {
 
 		for (const { i, from, to } of behind) {
 			const strength = isTextRow(i)
-				? isHighlighted(i) ? 0 : 1
-				: shownStrength(i, (left + width / 2) / canvas.width);
+				? isHighlighted(i, hovered) ? 0 : 1
+				: shownStrength(i, (left + width / 2) / canvas.width, hovered);
 			ctx.fillStyle = blueAt(strength > 0.5 ? 0 : 1);
 			ctx.fillRect(left, from, width, to - from);
 		}
@@ -159,23 +160,25 @@ export function drawLineBar() {
 }
 
 // What lies on top of the rows: the fixed row of the phone format and the line bar
-function drawOnTop() {
+function drawOnTop(hovered: number) {
 	const fixed = fixedRow();
-	if (fixed >= 0) drawRow(fixed);
-	drawLineBar();
+	if (fixed >= 0) drawRow(fixed, hovered);
+	drawLineBar(hovered);
 }
 
 export function drawGradientRows() {
+	const hovered = hoveredRow();
 	for (let i = 0; i < state.slots.length; i++) {
-		if (!isTextRow(i)) drawRow(i);
+		if (!isTextRow(i)) drawRow(i, hovered);
 	}
-	drawOnTop(); // the redrawn rows may lie under it
+	drawOnTop(hovered); // the redrawn rows may lie under it
 }
 
 /** Redraws a row whose hover has changed */
 export function redrawRow(i: number) {
-	drawRow(i);
-	drawOnTop();
+	const hovered = hoveredRow();
+	drawRow(i, hovered);
+	drawOnTop(hovered);
 }
 
 // The horizontal line is hidden over the text rows, where it would cross the texts
@@ -186,11 +189,12 @@ export function showHorizontalLine(y: number) {
 export function drawAll() {
 	if (state.slots.length === 0) return;
 	const fixed = fixedRow();
+	const hovered = hoveredRow();
 	for (let i = 0; i < state.slots.length; i++) {
-		if (i !== fixed) drawRow(i);
+		if (i !== fixed) drawRow(i, hovered);
 	}
 	state.sections.forEach(drawSection);
-	drawOnTop();
+	drawOnTop(hovered);
 	placeText();
 	// Rows can move under a resting mouse
 	if (view.crossV.style.visibility === "visible" && state.pointerY !== null) {

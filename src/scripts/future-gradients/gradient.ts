@@ -15,11 +15,11 @@ import {
 	MIN_SPEED,
 } from "./config";
 
-export const random = (min: number, max: number) => min + Math.random() * (max - min);
+const random = (min: number, max: number) => min + Math.random() * (max - min);
 
 const randomInteger = (min: number, max: number) => Math.floor(random(min, max + 1));
 
-export interface Wandering {
+interface Wandering {
 	value: number;
 	advance(seconds: number): void;
 }
@@ -63,7 +63,7 @@ const randomStrength = () =>
 // Whether a further blue band is about to appear or to disappear
 const randomPresence = () => (Math.random() < 0.5 ? 0 : 1);
 
-export interface BandStart {
+interface BandStart {
 	center: number;
 	halfWidth: number;
 	solidShare: number;

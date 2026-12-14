@@ -48,6 +48,7 @@ import { secondsSince, state, view, type Section } from "./state";
 import {
 	applyTypography,
 	attachTextLayer,
+	barRoom,
 	measureSections,
 	syncPanels,
 } from "./text-layer";
@@ -61,7 +62,9 @@ function soundSample(): SoundSample | null {
 	const i = rowAt(state.pointerY);
 	if (i < 0 || isTextRow(i)) return null;
 
-	const at = (position: number) => shownStrength(i, Math.max(0, Math.min(1, position)));
+	const hovered = hoveredRow();
+	const at = (position: number) =>
+		shownStrength(i, Math.max(0, Math.min(1, position)), hovered);
 	const x = state.pointerX / view.canvas.clientWidth;
 	return {
 		strength: at(x),
@@ -97,6 +100,14 @@ function setOpen(section: Section, open: boolean) {
 	return true;
 }
 
+// Opens the sections for which open() is true and closes the others. Returns
+// whether any of them moves.
+function setSections(open: (section: Section) => boolean) {
+	const moving = state.sections.map((section) => setOpen(section, open(section))).includes(true);
+	if (moving) syncPanels();
+	return moving;
+}
+
 // Clicking a text row inverts all gradient rows. A text row with a section also
 // opens or closes it; a click anywhere outside of an open section closes it.
 // Clicking a gradient row gives it a new random gradient.
@@ -108,24 +119,13 @@ function activateRow(i: number) {
 		state.rows[i] = createGradient(state.scrolled);
 	}
 
-	let moving = false;
-	for (const section of state.sections) {
-		if (setOpen(section, section.textRow.index === i && !section.open)) moving = true;
-	}
-	if (moving) syncPanels();
-
+	const moving = setSections((section) => section.textRow.index === i && !section.open);
 	if (moving || isTextRow(i)) restartAnimation();
 	else redrawRow(i);
 }
 
 function closeSections() {
-	let moving = false;
-	for (const section of state.sections) {
-		if (setOpen(section, false)) moving = true;
-	}
-	if (!moving) return;
-	syncPanels();
-	restartAnimation();
+	if (setSections(() => false)) restartAnimation();
 }
 
 // --- Sound ------------------------------------------------------------------
@@ -133,11 +133,12 @@ function closeSections() {
 // The choice is remembered, so that it also holds after a reload
 const soundChosen = () => sessionStorage.getItem(SOUND_KEY) === "on";
 
+const setSound = (on: boolean) => (on ? Sound.start() : Sound.stop());
+
 function toggleSound() {
 	const on = !Sound.playing;
 	sessionStorage.setItem(SOUND_KEY, on ? "on" : "off");
-	if (on) Sound.start();
-	else Sound.stop();
+	setSound(on);
 }
 
 // After a reload the sound carries on. A browser that only allows this after a
@@ -155,7 +156,7 @@ const remPixels = () => parseFloat(getComputedStyle(document.documentElement).fo
 // Recalculates the type, rows and sections and redraws everything
 function updateLayout() {
 	if (state.metrics) {
-		createTypography(remPixels());
+		createTypography(remPixels(), barRoom());
 		setUnitCount(state.unitCount); // the middle row follows the size of its text
 		applyTypography();
 		measureSections();
@@ -314,9 +315,7 @@ function listen() {
 
 	// Returning with the back button can show a page as it was left
 	window.addEventListener("pageshow", (event) => {
-		if (!event.persisted) return;
-		if (soundChosen()) Sound.start();
-		else Sound.stop();
+		if (event.persisted) setSound(soundChosen());
 	});
 }
 
@@ -355,12 +354,9 @@ function loadFonts() {
 }
 
 function start() {
-	// With forced colors (such as Windows high contrast), the plain HTML page is
-	// shown instead, in the system's colors
-	if (matchMedia("(forced-colors: active)").matches) {
-		document.documentElement.classList.remove("js");
-		return;
-	}
+	// The script in the page's head decides whether the canvas version is shown.
+	// With forced colors (such as Windows high contrast) it keeps the plain page.
+	if (!document.documentElement.classList.contains("js")) return;
 	const canvas = document.querySelector<HTMLCanvasElement>("[data-stage-canvas]");
 	const crossH = document.querySelector<HTMLElement>("[data-cross-h]");
 	const crossV = document.querySelector<HTMLElement>("[data-cross-v]");

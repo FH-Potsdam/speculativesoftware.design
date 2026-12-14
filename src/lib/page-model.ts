@@ -1,5 +1,4 @@
 import { exhibition, site, studio } from "../data/site";
-import { HEADER_COLUMN } from "../scripts/future-gradients/config";
 
 // The description of the page that the HTML (PageContent.astro) is built from.
 // The script (src/scripts/future-gradients) reads the rows from that HTML and
@@ -8,7 +7,6 @@ import { HEADER_COLUMN } from "../scripts/future-gradients/config";
 
 /** A text in a text row, with the lines that its row opens below it */
 export interface PageText {
-	id: string;
 	/** Grid column its lines start in, counted from 1 (desktop format) */
 	column: number;
 	/** How far to the right its lines may run */
@@ -33,22 +31,19 @@ export function homeModel(): PageModel {
 	return {
 		heading: site.title,
 		header: {
-			id: "studio",
-			column: HEADER_COLUMN,
+			column: 4,
 			lastColumn: 9,
 			text: studio.title,
 			paragraphs: [[studio.description]],
 		},
 		main: [
 			{
-				id: "dates",
 				column: 1,
 				lastColumn: 3,
 				text: exhibition.dates,
 				paragraphs: [[name, street, `${postalCode} ${city}`]],
 			},
 			{
-				id: "exhibition",
 				column: 4,
 				lastColumn: 9,
 				text: exhibition.title,

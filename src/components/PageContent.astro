@@ -22,8 +22,8 @@ const gridVars = ({ column, lastColumn }: PageText) => ({
 
 // The text rows, each with the texts whose lines it opens
 const rows = [
-	{ id: "header", column: header.column, texts: [header] },
-	{ id: "main", column: 1, texts: main },
+	{ id: "header", texts: [header] },
+	{ id: "main", texts: main },
 ];
 
 // The middle row shows its texts as one running line
@@ -34,7 +34,7 @@ const line = main.map(({ text }) => text).join(" · ");
 	<h1 class="content__heading">{heading}</h1>
 
 	{
-		rows.map(({ id, column, texts }) => (
+		rows.map(({ id, texts }) => (
 			<div class="item">
 				<h2 class="item__heading">
 					<button
@@ -44,7 +44,7 @@ const line = main.map(({ text }) => text).join(" · ");
 						data-toggle
 						aria-expanded="true"
 						aria-controls={`panel-${id}`}
-						style={{ "--grid-col": column }}
+						style={{ "--grid-col": texts[0]!.column }}
 					>
 						{id === "main" ? (
 							<span class="ticker__track" data-ticker-track>

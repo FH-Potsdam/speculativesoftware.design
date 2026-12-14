@@ -29,7 +29,7 @@ export const studio = {
 };
 
 /** The preview image of a shared link */
-export interface ShareImage {
+interface ShareImage {
 	/** Path of a file in public/, such as "/og-image.png" */
 	path: string;
 	width: number;

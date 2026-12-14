@@ -204,43 +204,42 @@ function playBurst({ context, noise, power }: Chain, time: number, duration: num
 	}
 }
 
-let context: AudioContext | null = null;
 let chain: Chain | null = null;
 let wanted = false; // whether the user has switched the sound on
 let onChange = () => {};
 
-const running = () => wanted && context?.state === "running";
+const running = () => wanted && chain?.context.state === "running";
 
 function fadeTo(value: number) {
-	if (context && chain) chain.power.gain.setTargetAtTime(value, context.currentTime, FADE / 3);
+	if (chain) chain.power.gain.setTargetAtTime(value, chain.context.currentTime, FADE / 3);
 }
 
 // No sound while the page is not visible, as it cannot follow the gradients then
 document.addEventListener("visibilitychange", () => {
-	if (!wanted || !context) return;
-	if (document.hidden) void context.suspend();
-	else void context.resume();
+	if (!wanted || !chain) return;
+	if (document.hidden) void chain.context.suspend();
+	else void chain.context.resume();
 });
 
 export const Sound = {
 	// Browsers only let sound start from a click or key press
 	start() {
 		wanted = true;
-		if (!context) {
-			context = new AudioContext();
+		if (!chain) {
+			const context = new AudioContext();
 			chain = createChain(context);
 			context.addEventListener("statechange", () => onChange());
 		}
-		void context.resume();
+		void chain.context.resume();
 		fadeTo(MASTER_VOLUME);
 		onChange();
 	},
 
 	stop() {
 		wanted = false;
-		if (context) {
+		if (chain) {
 			fadeTo(0);
-			const stopping = context;
+			const stopping = chain.context;
 			setTimeout(() => {
 				if (!wanted) void stopping.suspend();
 			}, FADE * 2000);
