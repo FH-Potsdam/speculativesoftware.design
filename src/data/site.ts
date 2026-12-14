@@ -41,9 +41,8 @@ export const site = {
 	/** Browser tab and search results */
 	title,
 	name: "Fork the Future",
-	// TODO: provisional, replace with the final meta description
 	description:
-		"An exhibition by the M.A. Speculative Software Studio on software as a designed medium. 23–31 January 2027 at erstererster, Pappelallee 69, Berlin.",
+		"Exhibition “Fork the Future: Software as a Designed Medium” explores software as the dominant medium of our time. Open 22.01.–31.01.2027 at Galerie erstererster, Berlin.",
 	image: {
 		path: "/og-image.png",
 		width: 1200,
