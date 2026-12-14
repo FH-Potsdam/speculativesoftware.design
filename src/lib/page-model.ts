@@ -25,6 +25,9 @@ export interface PageModel {
 	main: PageText[];
 }
 
+/** Splits a text into paragraphs at "\n\n" and into lines at "\n" */
+const toParagraphs = (text: string) => text.split("\n\n").map((p) => p.split("\n"));
+
 export function homeModel(): PageModel {
 	const { name, street, postalCode, city } = exhibition.venue;
 
@@ -34,7 +37,7 @@ export function homeModel(): PageModel {
 			column: 4,
 			lastColumn: 9,
 			text: studio.title,
-			paragraphs: [[studio.description]],
+			paragraphs: toParagraphs(studio.description),
 		},
 		main: [
 			{
@@ -47,7 +50,7 @@ export function homeModel(): PageModel {
 				column: 4,
 				lastColumn: 9,
 				text: exhibition.title,
-				paragraphs: [[exhibition.description]],
+				paragraphs: toParagraphs(exhibition.description),
 			},
 		],
 	};

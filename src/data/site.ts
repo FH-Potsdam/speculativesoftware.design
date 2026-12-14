@@ -6,9 +6,9 @@ const title = "Fork the Future: Software as a Designed Medium";
 export const exhibition = {
 	title,
 	/** As shown in the middle row */
-	dates: "23.01. – 31.01.27",
+	dates: "22.01.–31.01.2027",
 	/** The same days for machines (ISO 8601) */
-	startDate: "2027-01-23",
+	startDate: "2027-01-22",
 	endDate: "2027-01-31",
 	venue: {
 		name: "erstererster",
@@ -18,14 +18,15 @@ export const exhibition = {
 		country: "DE",
 	},
 	description:
-		'The exhibition "Fork the Future: Software as a Designed Medium" explores software as the most dominant medium of our time. We continue to harvest software with little acknowledgement of its societal impacts. Every piece of data, every interface, every algorithm and platform carries biased assumptions that determine our digital interactions, worldview and behavior, and yet, these assumptions are rarely challenged. Software is as society-shaping as our very own use of it. No app, no design, no interaction is neutral.',
+  "“Fork the Future: Software as a Designed Medium” is an exhibition that explores software as the most dominant medium of our time. We continue to harvest software with little acknowledgement of its societal impacts.\n\nEvery piece of data, every interface, every algorithm and platform carries biased assumptions that determine our digital interactions, worldview and behavior, and yet, these assumptions are rarely challenged. Software is as society-shaping as our very own use of it. No app, no design, no interaction is neutral. The exhibition showcases ongoing research and design projects from students of M.A programme, Speculative Software Design Studio at University of Applied Sciences, Potsdam.",
+  metaDescription: "Exhibition “Fork the Future: Software as a Designed Medium” explores software as the dominant medium of our time. Open 22.01.–31.01.2027 at Galerie erstererster, Berlin."
 };
 
 export const studio = {
 	title: "M.A. Speculative Software Studio",
 	university: "University of Applied Sciences Potsdam",
 	description:
-		"The Y25 Studio for Speculative Software is a Design Master's program led by Prof. Boris Müller at the University of Applied Sciences Potsdam, GER. The studio's students are exhibiting their projects on design research artifacts.",
+		"The [Master Studio Speculative Software](https://www.fh-potsdam.de/en/study-further-education/degree-programmes/design-ma#section-14549) at the [Design Department](https://www.fh-potsdam.de/en/study-further-education/departments/design-department) of the [Fachhochschule Potsdam](https://www.fh-potsdam.de/en) is dedicated to the design and exploration of creative, experimental software user interfaces. It is part of a full-time two-year Master programme led by Prof. Boris Müller.",
 };
 
 /** The preview image of a shared link */

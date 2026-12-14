@@ -6,6 +6,7 @@
 // translatable.
 import { SOUND_ON } from "../scripts/future-gradients/config";
 import type { PageModel, PageText } from "../lib/page-model";
+import { parseLinks } from "../lib/rich-text";
 
 interface Props {
 	model: PageModel;
@@ -25,6 +26,9 @@ const rows = [
 	{ id: "header", texts: [header] },
 	{ id: "main", texts: main },
 ];
+
+// Links to other websites open in a new tab
+const isExternal = (href: string) => new URL(href, Astro.url).origin !== Astro.url.origin;
 
 // The middle row shows its texts as one running line
 const line = main.map(({ text }) => text).join(" · ");
@@ -63,7 +67,17 @@ const line = main.map(({ text }) => text).join(" · ");
 									{lines.map((content, k) => (
 										<>
 											{k > 0 && <br />}
-											{content}
+											{parseLinks(content).map((part) =>
+												typeof part === "string" ? (
+													part
+												) : isExternal(part.href) ? (
+													<a href={part.href} target="_blank" rel="noopener noreferrer">
+														{part.text}
+													</a>
+												) : (
+													<a href={part.href}>{part.text}</a>
+												),
+											)}
 										</>
 									))}
 								</p>
