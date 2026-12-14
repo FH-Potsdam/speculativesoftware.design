@@ -1,5 +1,6 @@
 ---
 import { Font } from "astro:assets";
+import { STAGING } from "astro:env/server";
 import { exhibition, site, studio } from "../data/site";
 import { exhibitionData } from "../lib/structured-data";
 import "../styles/globals.css";
@@ -21,7 +22,10 @@ const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
 		<meta name="author" content={studio.title} />
-		<meta name="robots" content="index, follow, max-image-preview:large" />
+		<meta
+			name="robots"
+			content={STAGING ? "noindex, nofollow" : "index, follow, max-image-preview:large"}
+		/>
 		<meta name="theme-color" content="#0000ff" />
 		<meta name="color-scheme" content="light" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />

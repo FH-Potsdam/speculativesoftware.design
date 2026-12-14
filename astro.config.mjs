@@ -1,10 +1,16 @@
 // @ts-check
-import { defineConfig, fontProviders } from "astro/config";
+import { defineConfig, envField, fontProviders } from "astro/config";
 
 // https://astro.build/config
 export default defineConfig({
 	site: "https://speculativesoftware.design/",
 	base: "/",
+	env: {
+		schema: {
+			// Build with STAGING=true to keep search engines from indexing the site
+			STAGING: envField.boolean({ context: "server", access: "public", default: false }),
+		},
+	},
 	// The page is small: with its styles inside, it can be painted right away
 	build: { inlineStylesheets: "always" },
 	fonts: [
