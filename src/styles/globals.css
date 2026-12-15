@@ -25,7 +25,12 @@
 		display: block;
 	}
 	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
 		font: inherit;
+		text-align: start;
 	}
 	p,
 	h1,
@@ -63,52 +68,43 @@
 	}
 }
 
-/* Without JavaScript (or with forced colors): the content as a plain, readable page */
+/* Without JavaScript (or with forced colors): the content as a plain, readable page.
+   Selectors are written out instead of nested, so that older browsers also get it. */
 @layer page {
-	:root:not(.js) {
-		.stage {
-			display: none;
-		}
+	:root:not(.js) .stage {
+		display: none;
+	}
 
-		.content {
-			display: grid;
-			gap: 2rem;
-			max-width: 42rem;
-			padding: 1.5rem;
-		}
+	:root:not(.js) .content {
+		display: grid;
+		gap: 2rem;
+		max-width: 42rem;
+		padding: 1.5rem;
+	}
 
-		.content__heading {
-			font-size: 2rem;
-			line-height: 1.1;
-		}
+	:root:not(.js) .content__heading {
+		font-size: 2rem;
+		line-height: 1.1;
+	}
 
-		.item {
-			display: grid;
-			gap: 0.75rem;
-		}
+	:root:not(.js) .item {
+		display: grid;
+		gap: 0.75rem;
+	}
 
-		.item__heading {
-			font-size: 1.25rem;
-			line-height: 1.2;
-		}
+	:root:not(.js) .item__heading {
+		font-size: 1.25rem;
+		line-height: 1.2;
+	}
 
-		.toggle {
-			padding: 0;
-			border: 0;
-			background: none;
-			color: inherit;
-			text-align: start;
-		}
+	:root:not(.js) .panel,
+	:root:not(.js) .panel__column {
+		display: grid;
+		gap: 0.75rem;
+	}
 
-		.panel,
-		.panel__column {
-			display: grid;
-			gap: 0.75rem;
-		}
-
-		.legal {
-			justify-self: start;
-		}
+	:root:not(.js) .legal {
+		justify-self: start;
 	}
 }
 
@@ -123,6 +119,8 @@
 		--body-size: 0.975rem;
 		--line-units: 2.4; /* height of a line in the information section, in units */
 		--mono-advance: 0.6; /* width of a character of Geist Mono, in font sizes */
+		--top-bar-scale: 1.1; /* largest size of the desktop's top row, compared with the body text */
+		--phone-bar-size: 1rem; /* largest size of the phone's studio and sound rows */
 		--bar-tracking: 0.1; /* space after each letter of the top row, in font sizes */
 		--ticker-speed: 1; /* distance the running line moves per second, in font sizes */
 		--legal-gap: 1.4; /* space between the imprint and the privacy link, in font sizes */
@@ -144,7 +142,7 @@
 		/* n columns are n column widths and the n - 1 gutters between them */
 		--column-step: calc(var(--col-width) + var(--grid-gutter));
 		--bar-size: min(
-			1.1 * var(--body-size),
+			var(--top-bar-scale) * var(--body-size),
 			(var(--sound-cols) * var(--column-step) - var(--grid-gutter)) / var(--sound-width),
 			(var(--studio-cols) * var(--column-step) - var(--grid-gutter)) / var(--studio-width),
 			(var(--legal-cols) * var(--column-step) - var(--grid-gutter)) / var(--legal-width)
@@ -155,7 +153,7 @@
 	   shares its row with the legal links, at least two font sizes apart. */
 	.js[data-format="mobile"] .content {
 		--bar-size: min(
-			1rem,
+			var(--phone-bar-size),
 			(100vw - 2 * var(--grid-margin)) / var(--studio-width),
 			(100vw - 2 * var(--grid-margin)) /
 				(var(--sound-width) + var(--phone-bar-gap) + var(--legal-width))
@@ -252,9 +250,6 @@
 	.js .row-text {
 		position: fixed;
 		top: 0;
-		padding: 0;
-		border: 0;
-		background: none;
 		color: var(--white);
 		font-family: var(--font-mono);
 		font-weight: 400;

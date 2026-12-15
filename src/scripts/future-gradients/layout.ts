@@ -25,7 +25,8 @@ import {
 
 // The middle row is as high as its running line needs
 const tickerUnits = () => {
-	if (!state.fontsLoaded) return 8;
+	// 8 units until the fonts have loaded, or without a running line
+	if (!state.tickerHeight) return 8;
 	return state.tickerHeight / unitPixels();
 };
 
