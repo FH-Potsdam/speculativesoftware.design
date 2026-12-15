@@ -16,7 +16,9 @@ import {
 	textRow,
 	unitY,
 } from "./layout";
-import { drawAll, soundLabel } from "./render";
+import { soundSwitch } from "../../data/site";
+import { drawAll } from "./render";
+import { Sound } from "./sound";
 import { pixelScale, state, unitPixels, type RowName, type Section } from "./state";
 
 interface TextActions {
@@ -37,9 +39,6 @@ const panels = new Map<string, HTMLElement>();
 // Heights of the sections in CSS pixels, as last measured
 const panelHeights = new Map<string, number>();
 
-const toggle = (name: string) => toggles.get(name) ?? null;
-const panel = (name: string) => panels.get(name) ?? null;
-
 const rowOfToggle = (element: HTMLElement) => textRow(element.dataset.row as RowName)?.index ?? -1;
 
 /** Index of the text row with a keyboard-focused element, or -1 */
@@ -54,7 +53,7 @@ export function focusedRow() {
 export function highlightRow(i: number, on: boolean) {
 	for (const row of state.textRows) {
 		if (row.index !== i) continue;
-		toggle(row.name)?.toggleAttribute("data-highlighted", on);
+		toggles.get(row.name)?.toggleAttribute("data-highlighted", on);
 	}
 	if (i !== soundRow()) return;
 	for (const text of soundRowTexts) text.toggleAttribute("data-highlighted", on);
@@ -72,6 +71,8 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 	}
 
 	tickerTrack = root.querySelector<HTMLElement>("[data-ticker-track]");
+	if (soundButton) soundButton.hidden = false;
+	showSoundLabel();
 
 	root.addEventListener("click", (event) => {
 		// The end of a drag that started on a text is not a click, and does not follow
@@ -85,7 +86,7 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 			actions.toggleSound();
 			return;
 		}
-		const button = target.closest<HTMLElement>("[data-toggle]");
+		const button = target.closest<HTMLElement>("[data-row]");
 		if (button) actions.activateRow(rowOfToggle(button));
 	});
 
@@ -95,6 +96,11 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 	document.addEventListener("keydown", (event) => {
 		if (event.key === "Escape") actions.closeSections();
 	});
+}
+
+/** Shows on the sound switch what it does: switch the sound on or off */
+export function showSoundLabel() {
+	if (soundButton) soundButton.textContent = Sound.playing ? soundSwitch.off : soundSwitch.on;
 }
 
 // Sets the unit for the CSS, in CSS pixels, and shows the texts
@@ -112,7 +118,7 @@ export function measureSections() {
 	const unit = unitPixels();
 	for (const section of state.sections) {
 		const { name } = section.textRow;
-		const content = panel(name);
+		const content = panels.get(name);
 		if (!content) {
 			section.units = 0;
 			continue;
@@ -131,8 +137,8 @@ export function measureSections() {
 export function syncPanels() {
 	for (const section of state.sections) {
 		const { name } = section.textRow;
-		const content = panel(name);
-		const button = toggle(name);
+		const content = panels.get(name);
+		const button = toggles.get(name);
 		if (!section.open && content?.contains(document.activeElement)) {
 			button?.focus({ preventScroll: true });
 		}
@@ -167,7 +173,7 @@ export function placeText() {
 	const fixed = fixedRow();
 
 	for (const row of state.textRows) {
-		const button = toggle(row.name);
+		const button = toggles.get(row.name);
 		if (!button) continue;
 		placeOnRow(button, row.index, scale);
 		// A row that has moved under the fixed row must not show its text there
@@ -176,14 +182,8 @@ export function placeText() {
 	}
 	for (const section of state.sections) {
 		const { name } = section.textRow;
-		const content = panel(name);
+		const content = panels.get(name);
 		if (content) placePanel(content, section, panelHeights.get(name) ?? 0, scale);
-	}
-
-	if (soundButton) {
-		soundButton.hidden = false;
-		const label = soundLabel();
-		if (soundButton.textContent !== label) soundButton.textContent = label;
 	}
 	for (const text of soundRowTexts) placeOnRow(text, soundRow(), scale);
 }

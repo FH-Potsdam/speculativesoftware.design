@@ -15,8 +15,9 @@ export const MIN_PERIOD = 1; // distance from one repetition of a row to the nex
 export const MAX_PERIOD = 1.5;
 export const MIN_PACE = 0.2; // how far a row moves compared to the scroll distance
 export const MAX_PACE = 1;
-export const MIN_OPACITY = 0.5;
+export const MIN_OPACITY = 0.5; // strength of a clearly blue color (0 = white, 1 = full blue)
 export const MAX_OPACITY = 1;
+export const NEAR_WHITE = 0.15; // strongest blue that still counts as close to white
 export const LOOP_LENGTH = 5; // scroll distance after which all rows have come full circle, in screen widths
 
 // Opening of the page: all rows start alike and stay still before they change
@@ -30,6 +31,12 @@ export const MIN_CHANGE = 5.625; // seconds a value takes from one random value 
 export const MAX_CHANGE = 15; // ...at a speed of 1
 export const MIN_SPEED = 0.3; // slowest and fastest rate at which a row changes
 export const MAX_SPEED = 2;
+// Bands, as shares of the screen width
+export const MIN_HALF_WIDTH = 0.04; // half the width of the narrowest band...
+export const MAX_HALF_WIDTH = 0.55; // ...and of the widest
+export const MAX_NEW_HALF_WIDTH = 0.25; // widest a further band starts out
+export const MIN_FIRST_WIDTH = 0.4; // narrowest first band, as a share of its distance to the nearer edge
+export const MAX_SOLID_SHARE = 0.6; // largest share of a band in its full color, without the soft edges
 
 // Rows, in units; a gradient row takes about one
 export const TOP_ROW_UNITS = 2.4; // height of the studio's row on the desktop

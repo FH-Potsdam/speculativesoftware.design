@@ -1,4 +1,3 @@
-import { soundSwitch } from "../../data/site";
 import {
 	BAR_LINE_WIDTH,
 	BAR_LINES,
@@ -9,9 +8,8 @@ import {
 	PHONE_BAR_LINE_WIDTH,
 	PHONE_BAR_LINES,
 } from "./config";
-import { strengthAt, visibleCenters } from "./gradient";
+import { firstCenter, strengthAt } from "./gradient";
 import { fixedRow, isTextRow, rowAt, rowBottom, rowTop, sectionStart, unitY } from "./layout";
-import { Sound } from "./sound";
 import { pixelScale, secondsSince, state, view, type Section } from "./state";
 import { focusedRow, highlightRow, placeText } from "./text-layer";
 
@@ -40,10 +38,8 @@ const rowInversion = (i: number, hovered: number) => (i === hovered ? 1 : invers
 // Inverting turns a blue strength of x into 1 - x
 const invert = (strength: number, level: number) => strength + level * (1 - 2 * strength);
 
-export const soundLabel = () => (Sound.playing ? soundSwitch.off : soundSwitch.on);
-
 /** Strength of the blue a gradient row shows at a horizontal position (share of the screen width) */
-export function shownStrength(i: number, x: number, hovered = hoveredRow()) {
+export function shownStrength(i: number, x: number, hovered: number) {
 	return invert(strengthAt(state.rows[i]!, x, state.scrolled), rowInversion(i, hovered));
 }
 
@@ -94,7 +90,8 @@ function drawRow(i: number, hovered: number) {
 		const edge = shade(band.strength.value, 0);
 		const middle = shade(band.strength.value, presence);
 
-		for (const center of visibleCenters(row, band.center.value, halfWidth, state.scrolled)) {
+		const first = firstCenter(row, band.center.value, halfWidth, state.scrolled);
+		for (let center = first; center - halfWidth < 1; center += row.period) {
 			const left = (center - halfWidth) * canvas.width;
 			const width = 2 * halfWidth * canvas.width;
 			const gradient = ctx.createLinearGradient(left, 0, left + width, 0);
@@ -124,26 +121,22 @@ function drawLineBar(hovered: number) {
 	const bottom = unitY(base);
 	const top = unitY(base - BAR_UNITS);
 
+	const lineLeft = (n: number) => Math.round(margin + n * step);
+
+	// Where no row is, an information section lies behind
+	ctx.fillStyle = blueAt(1);
+	for (let n = 0; n < lines; n++) ctx.fillRect(lineLeft(n), top, width, bottom - top);
+
 	// The rows behind the bar, which open sections may have moved
-	const behind: { i: number; from: number; to: number }[] = [];
 	for (let i = 0; i < state.slots.length; i++) {
 		const from = Math.max(top, rowTop(i));
 		const to = Math.min(bottom, rowBottom(i));
-		if (to > from) behind.push({ i, from, to });
-	}
-
-	for (let n = 0; n < lines; n++) {
-		const left = Math.round(margin + n * step);
-		// Where no row is, an information section lies behind
-		ctx.fillStyle = blueAt(1);
-		ctx.fillRect(left, top, width, bottom - top);
-
-		for (const { i, from, to } of behind) {
-			const strength = isTextRow(i)
-				? isHighlighted(i, hovered)
-					? 0
-					: 1
-				: shownStrength(i, (left + width / 2) / canvas.width, hovered);
+		if (to <= from) continue;
+		// A text row is the same behind every line
+		const text = isTextRow(i) ? (isHighlighted(i, hovered) ? 0 : 1) : null;
+		for (let n = 0; n < lines; n++) {
+			const left = lineLeft(n);
+			const strength = text ?? shownStrength(i, (left + width / 2) / canvas.width, hovered);
 			ctx.fillStyle = blueAt(strength > 0.5 ? 0 : 1);
 			ctx.fillRect(left, from, width, to - from);
 		}

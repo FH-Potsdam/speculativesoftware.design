@@ -66,7 +66,8 @@ export const state = {
 	pointerY: null as number | null,
 
 	invertedAt: -Infinity, // time of the last click on a text row
-	animationFrame: 0,
+	settling: false, // whether sections moved or colors returned at the last frame
+	drawnScrolled: 0, // scroll distance at the last drawing of the gradient rows
 	userScrolledAt: -Infinity, // time of the user's last scrolling
 	press: null as { x: number; y: number; lastX: number } | null,
 	dragged: false, // whether the current or last press became a drag

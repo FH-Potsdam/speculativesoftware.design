@@ -141,13 +141,10 @@ export function setUnitCount(count: number) {
 // Vertical position of a unit boundary, in canvas pixels
 export const unitY = (units: number) => Math.round((units * view.canvas.height) / state.unitCount);
 
-// How far the open sections move a row down, in units; negative = up. A
-// section can be left out, to get how far the other sections move the row.
-function rowShift(i: number, except?: Section) {
+// How far the open sections move a row down, in units; negative = up
+function rowShift(i: number) {
 	if (state.slots[i]!.textRow?.fixed) return 0;
-	return state.sections.reduce((sum, section) => {
-		if (section === except) return sum;
-		const { textRow, shift, upShare } = section;
+	return state.sections.reduce((sum, { textRow, shift, upShare }) => {
 		const up = shift * upShare;
 		return i <= textRow.index ? sum - up : sum + shift - up;
 	}, 0);
@@ -192,15 +189,8 @@ export function sectionStart({ textRow: { index } }: Section) {
 // Unit from which the lines of a section are placed. They stay where they are and
 // are uncovered while the section opens, downward or upward, but follow their
 // row as other sections move it.
-export function linesStart(section: Section) {
-	const {
-		textRow: { index },
-		units,
-		upShare,
-	} = section;
-	const slot = state.slots[index]!;
-	return slot.top + slot.units + rowShift(index, section) - units * upShare;
-}
+export const linesStart = (section: Section) =>
+	sectionStart(section) - (section.units - section.shift) * section.upShare;
 
 // Index of the row at a vertical position, or -1 inside an information section
 export function rowAt(clientY: number) {
@@ -208,13 +198,11 @@ export function rowAt(clientY: number) {
 	// The fixed row lies on top of whatever has moved under it
 	const fixed = fixedRow();
 	if (fixed >= 0 && y >= rowTop(fixed) && y < rowBottom(fixed)) return fixed;
-	let last = 0;
 	for (let i = 0; i < state.slots.length; i++) {
 		if (i === fixed) continue;
 		if (y < rowBottom(i)) return y < rowTop(i) ? -1 : i;
-		last = i;
 	}
-	return last;
+	return state.slots.length - 1;
 }
 
 // --- Sections opening and closing -------------------------------------------
@@ -241,9 +229,12 @@ function upShare(section: Section) {
 	return Math.max(0, Math.min(missing, maxUp(section))) / section.units;
 }
 
+// Called when the layout changes
+export function updateUpShares() {
+	for (const section of state.sections) section.upShare = upShare(section);
+}
+
+// Called with every frame in which sections move
 export function updateShifts() {
-	for (const section of state.sections) {
-		section.upShare = upShare(section);
-		section.shift = openAmount(section) * section.units;
-	}
+	for (const section of state.sections) section.shift = openAmount(section) * section.units;
 }
