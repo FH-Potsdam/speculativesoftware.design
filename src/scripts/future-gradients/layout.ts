@@ -3,7 +3,6 @@ import {
 	BAR_ROWS_BELOW,
 	BAR_TRACKING,
 	BAR_UNITS,
-	BODY_SIZE,
 	GRID_MARGIN,
 	MAX_ROWS,
 	MIN_ROWS,
@@ -290,6 +289,7 @@ function textShift(font: (size: number) => string, metrics: FontMetrics, size: n
 // the desktop's top row has, in CSS pixels.
 export function createTypography(
 	remPixels: number,
+	bodySize: number,
 	barRoom: { sound: number; studio: number; legal: number },
 ) {
 	const { canvas, ctx } = view;
@@ -314,7 +314,6 @@ export function createTypography(
 	const legalWidth =
 		legalLinks.reduce((sum, { text }) => sum + widthPerPixel(text), 0) +
 		LEGAL_GAP * (legalLinks.length - 1);
-	const bodySize = BODY_SIZE * remPixels;
 	let barSize: number;
 	if (isMobile) {
 		// Each text has a row of its own and the whole width. The sound switch shares

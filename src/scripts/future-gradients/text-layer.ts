@@ -5,7 +5,7 @@
 // geometry from layout.ts sets the vertical positions, so text and canvas
 // always meet.
 
-import { GRID_MARGIN, LINE_UNITS, SECTION_PADDING, TICKER_SPEED } from "./config";
+import { GRID_MARGIN, TICKER_SPEED } from "./config";
 import {
 	fixedRow,
 	linesStart,
@@ -122,14 +122,11 @@ export function applyTypography() {
 	const style = document.documentElement.style;
 	const set = (name: string, value: number) => style.setProperty(name, `${value}px`);
 	set("--unit", unitPixels());
-	set("--body-size", typography.bodySize);
 	set("--body-shift", typography.bodyShift);
 	set("--bar-size", typography.barSize);
 	set("--bar-shift", typography.barShift);
 	set("--ticker-size", typography.tickerSize);
 	set("--ticker-shift", typography.tickerShift);
-	style.setProperty("--line-units", String(LINE_UNITS));
-	style.setProperty("--section-padding", String(SECTION_PADDING));
 	root?.toggleAttribute("data-ready", true);
 
 	// The line moves its own size in font sizes per second. Its width grows with

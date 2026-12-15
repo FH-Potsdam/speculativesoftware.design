@@ -174,7 +174,7 @@ export function redrawRow(i: number) {
 
 // The horizontal line is hidden over the text rows, where it would cross the texts
 export function showHorizontalLine(y: number) {
-	view.crossH.style.visibility = isTextRow(rowAt(y)) ? "hidden" : "visible";
+	view.crossH.toggleAttribute("data-visible", !isTextRow(rowAt(y)));
 }
 
 export function drawAll() {
@@ -188,7 +188,7 @@ export function drawAll() {
 	drawOnTop(hovered);
 	placeText();
 	// Rows can move under a resting mouse
-	if (view.crossV.style.visibility === "visible" && state.pointerY !== null) {
+	if (state.crossShown && state.pointerY !== null) {
 		showHorizontalLine(state.pointerY);
 	}
 }

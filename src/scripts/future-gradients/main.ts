@@ -167,11 +167,16 @@ function resumeSound(event?: Event) {
 // --- Layout -----------------------------------------------------------------
 
 const remPixels = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+// Size of the information sections' text, as --body-size in CSS gives it: in rem or px
+function bodyPixels() {
+	const value = getComputedStyle(document.documentElement).getPropertyValue("--body-size").trim();
+	return value.endsWith("rem") ? parseFloat(value) * remPixels() : parseFloat(value);
+}
 
 // Recalculates the type, rows and sections and redraws everything
 function updateLayout() {
 	if (state.metrics) {
-		createTypography(remPixels(), barRoom());
+		createTypography(remPixels(), bodyPixels(), barRoom());
 		setUnitCount(state.unitCount); // the middle row follows the size of its text
 		applyTypography();
 		measureSections();
@@ -238,12 +243,15 @@ function setPointer(x: number | null, y: number | null) {
 function moveCross(event: MouseEvent) {
 	view.crossH.style.transform = `translateY(${event.clientY}px)`;
 	view.crossV.style.transform = `translateX(${event.clientX}px)`;
-	view.crossV.style.visibility = "visible";
+	state.crossShown = true;
+	view.crossV.toggleAttribute("data-visible", true);
 	showHorizontalLine(event.clientY);
 }
 
 function hideCross() {
-	view.crossH.style.visibility = view.crossV.style.visibility = "hidden";
+	state.crossShown = false;
+	view.crossH.toggleAttribute("data-visible", false);
+	view.crossV.toggleAttribute("data-visible", false);
 }
 
 // Scrolling moves all rows in the same direction, each at its own pace

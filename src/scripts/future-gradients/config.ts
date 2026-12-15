@@ -35,12 +35,10 @@ export const MAX_SPEED = 2;
 export const TOP_ROW_UNITS = 2.4; // height of the studio's row on the desktop
 export const TEXT_ROW_UNITS = 3; // height of the studio's and the sound row on phones
 export const INVERT_FADE = 0.5; // seconds the gradient rows take to return after a text row click
-export const LINE_UNITS = 2.4; // height of a line in the information section
-export const SECTION_PADDING = 2; // space before the first and after the last line
 export const OPEN_DURATION = 0.5; // seconds the information section takes to open or close
 
 // Type. Sizes are in rem, so that they follow the visitor's default font size.
-export const BODY_SIZE = 0.975; // text of the information sections (15.6px)
+// The size of the information sections' text is --body-size in globals.css.
 export const TOP_BAR_SCALE = 1.1; // the desktop's top row, compared with the body text
 export const BAR_TRACKING = 0.1; // space after each letter of the top row, in font sizes
 export const PHONE_BAR_SIZE = 1; // largest size of the phone's studio and sound rows

@@ -125,7 +125,12 @@
 		--grid-gutter: 40px; /* text-layer.ts reads it to fit the top row */
 		--grid-margin: 4px; /* GRID_MARGIN in config.ts holds the same value */
 		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
-		/* --unit, sizes and shifts of the text are set by text-layer.ts */
+		/* Text of the information sections, in rem to follow the visitor's default
+		   font size. main.ts reads it (in rem or px) to size the top row. */
+		--body-size: 0.975rem;
+		--line-units: 2.4; /* height of a line in the information section, in units */
+		--section-padding: 2; /* space before the first and after the last line, in units */
+		/* --unit, the other sizes and the shifts of the text are set by text-layer.ts */
 	}
 
 	.js,
@@ -161,6 +166,11 @@
 		background: var(--blue);
 		pointer-events: none;
 		visibility: hidden;
+	}
+
+	/* Shown while a mouse or pen is on the page; the horizontal line not over text rows */
+	.stage__cross[data-visible] {
+		visibility: visible;
 	}
 
 	.stage__cross--h {

@@ -82,6 +82,7 @@ export const state = {
 	// Position of a mouse, pen or touching finger, or null while there is none
 	pointerX: null as number | null,
 	pointerY: null as number | null,
+	crossShown: false, // whether the cursor's cross is shown, for a mouse or pen
 
 	invertedAt: -Infinity, // time of the last click on a text row
 	animationFrame: 0,
