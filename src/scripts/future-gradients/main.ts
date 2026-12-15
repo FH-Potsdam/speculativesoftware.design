@@ -17,11 +17,8 @@ import {
 } from "./config";
 import { advanceRow, createGradient } from "./gradient";
 import {
-	bodyFont,
-	createTypography,
 	isOpening,
 	isTextRow,
-	monoFont,
 	openAmount,
 	pickUnitCount,
 	rowAt,
@@ -44,9 +41,8 @@ import {
 import { Sound, type SoundSample } from "./sound";
 import { secondsSince, state, view, type Section } from "./state";
 import {
-	applyTypography,
+	applyUnit,
 	attachTextLayer,
-	barRoom,
 	tickerHeight,
 	measureSections,
 	syncPanels,
@@ -166,18 +162,13 @@ function resumeSound(event?: Event) {
 // --- Layout -----------------------------------------------------------------
 
 const remPixels = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-// Size of the information sections' text, as --body-size in CSS gives it: in rem or px
-function bodyPixels() {
-	const value = getComputedStyle(document.documentElement).getPropertyValue("--body-size").trim();
-	return value.endsWith("rem") ? parseFloat(value) * remPixels() : parseFloat(value);
-}
 
-// Recalculates the type, rows and sections and redraws everything
+// Recalculates the rows and sections and redraws everything
 function updateLayout() {
 	if (state.fontsLoaded) {
-		createTypography(remPixels(), bodyPixels(), barRoom(), tickerHeight());
+		state.tickerHeight = tickerHeight();
 		setUnitCount(state.unitCount); // the middle row follows the size of its text
-		applyTypography();
+		applyUnit();
 		measureSections();
 	}
 	updateShifts();
@@ -242,13 +233,11 @@ function setPointer(x: number | null, y: number | null) {
 function moveCross(event: MouseEvent) {
 	view.crossH.style.transform = `translateY(${event.clientY}px)`;
 	view.crossV.style.transform = `translateX(${event.clientX}px)`;
-	state.crossShown = true;
 	view.crossV.toggleAttribute("data-visible", true);
 	showHorizontalLine(event.clientY);
 }
 
 function hideCross() {
-	state.crossShown = false;
 	view.crossH.toggleAttribute("data-visible", false);
 	view.crossV.toggleAttribute("data-visible", false);
 }
@@ -354,17 +343,11 @@ function createRows() {
 
 function loadFonts() {
 	const styles = getComputedStyle(document.documentElement);
-	const family = (name: string, fallback: string) =>
-		styles.getPropertyValue(name).trim() || fallback;
-	state.fonts = {
-		body: family("--font-display", "sans-serif"),
-		mono: family("--font-mono", "monospace"),
-	};
-
-	// A font that fails to load leaves its fallback, which is measured instead
-	void Promise.allSettled(
-		[bodyFont(100), monoFont(100)].map((font) => document.fonts.load(font)),
-	).then(() => {
+	const family = (name: string) => styles.getPropertyValue(name).trim();
+	const fonts = [`600 1em ${family("--font-display")}`, `400 1em ${family("--font-mono")}`];
+	// The texts are shown once their fonts have loaded, so that they do not change
+	// size in front of the visitor. A font that fails to load leaves its fallback.
+	void Promise.allSettled(fonts.map((font) => document.fonts.load(font))).then(() => {
 		state.fontsLoaded = true;
 		updateLayout();
 	});

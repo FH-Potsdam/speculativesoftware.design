@@ -1,20 +1,13 @@
-import { legalLinks, soundSwitch, studio } from "../../data/site";
 import {
 	BAR_ROWS_BELOW,
-	BAR_TRACKING,
 	BAR_UNITS,
-	GRID_MARGIN,
 	MAX_ROWS,
 	MIN_ROWS,
 	MIN_UNIT_REM,
 	MIN_UNITS,
 	OPEN_DURATION,
-	LEGAL_GAP,
-	PHONE_BAR_GAP,
-	PHONE_BAR_SIZE,
 	PREFERRED_ROWS,
 	TEXT_ROW_UNITS,
-	TOP_BAR_SCALE,
 	TOP_ROW_UNITS,
 } from "./config";
 import { reducedMotion } from "./media";
@@ -32,8 +25,8 @@ import {
 
 // The middle row is as high as its running line needs
 const tickerUnits = () => {
-	if (!state.typography) return 8;
-	return state.typography.tickerHeight / unitPixels();
+	if (!state.fontsLoaded) return 8;
+	return state.tickerHeight / unitPixels();
 };
 
 // It sits at the center of the screen
@@ -252,54 +245,4 @@ export function updateShifts() {
 		section.upShare = upShare(section);
 		section.shift = openAmount(section) * section.units;
 	}
-}
-
-// --- Text -------------------------------------------------------------------
-
-export const bodyFont = (size: number) => `600 ${size}px ${state.fonts.body}`;
-export const monoFont = (size: number) => `400 ${size}px ${state.fonts.mono}`;
-
-// Font sizes for the current window size. barRoom is the width that each text of
-// the desktop's top row has, in CSS pixels.
-export function createTypography(
-	remPixels: number,
-	bodySize: number,
-	barRoom: { sound: number; studio: number; legal: number },
-	tickerHeight: number,
-) {
-	const { canvas, ctx } = view;
-	const { fontsLoaded, isMobile } = state;
-	if (!fontsLoaded) return;
-	const width = canvas.clientWidth - 2 * GRID_MARGIN;
-
-	// The texts of the top rows shrink where they would not fit. Their width per
-	// pixel of font size, with the space after each letter:
-	ctx.font = monoFont(100);
-	const widthPerPixel = (text: string) =>
-		ctx.measureText(text).width / 100 + BAR_TRACKING * text.length;
-	// The legal links side by side, with the gap between them
-	const legalWidth =
-		legalLinks.reduce((sum, { text }) => sum + widthPerPixel(text), 0) +
-		LEGAL_GAP * (legalLinks.length - 1);
-	let barSize: number;
-	if (isMobile) {
-		// Each text has a row of its own and the whole width. The sound switch shares
-		// its row with the legal links, a few letters apart.
-		const soundRow = widthPerPixel(soundSwitch.off) + PHONE_BAR_GAP + legalWidth;
-		const longest = Math.max(widthPerPixel(studio.title), soundRow);
-		barSize = Math.min(PHONE_BAR_SIZE * remPixels, width / longest);
-	} else {
-		barSize = Math.min(
-			bodySize * TOP_BAR_SCALE,
-			barRoom.sound / widthPerPixel(soundSwitch.off),
-			barRoom.studio / widthPerPixel(studio.title),
-			barRoom.legal / legalWidth,
-		);
-	}
-
-	state.typography = {
-		bodySize,
-		barSize,
-		tickerHeight,
-	};
 }

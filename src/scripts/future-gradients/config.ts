@@ -37,18 +37,6 @@ export const TEXT_ROW_UNITS = 3; // height of the studio's and the sound row on 
 export const INVERT_FADE = 0.5; // seconds the gradient rows take to return after a text row click
 export const OPEN_DURATION = 0.5; // seconds the information section takes to open or close
 
-// Type. Sizes are in rem, so that they follow the visitor's default font size.
-// The size of the information sections' text is --body-size in globals.css.
-export const TOP_BAR_SCALE = 1.1; // the desktop's top row, compared with the body text
-export const BAR_TRACKING = 0.1; // space after each letter of the top row, in font sizes
-export const PHONE_BAR_SIZE = 1; // largest size of the phone's studio and sound rows
-export const LEGAL_GAP = 1.4; // space between the imprint and the privacy link, in font sizes (.legal's gap in CSS holds the same value)
-export const PHONE_BAR_GAP = 2; // least space between the sound switch and those links on phones, in font sizes
-
-// The middle row: the dates and the title as one running line
-// Its font size and height are set in globals.css (.ticker, .ticker__track)
-export const TICKER_SPEED = 1; // distance it moves per second, in font sizes
-
 export const DRAG_THRESHOLD = 4; // pointer travel in pixels from which a press counts as a drag
 export const TOUCH_DRAG_THRESHOLD = 10; // ...more for a finger, which trembles when it taps
 

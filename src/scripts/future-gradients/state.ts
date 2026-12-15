@@ -39,13 +39,6 @@ export interface Section {
 	toggledAt: number; // ...and when that was
 }
 
-/** Type for the current window size, in CSS pixels */
-export interface Typography {
-	bodySize: number;
-	barSize: number;
-	tickerHeight: number; // as CSS sets it
-}
-
 export const view = {} as {
 	canvas: HTMLCanvasElement;
 	ctx: CanvasRenderingContext2D;
@@ -65,14 +58,12 @@ export const state = {
 	rows: [] as Gradient[], // the random gradients, by row
 	scrolled: 0, // total distance scrolled, in screen widths, without limit in either direction
 
-	fonts: { body: "sans-serif", mono: "monospace" },
-	fontsLoaded: false, // texts are measured only once the fonts have loaded
-	typography: null as Typography | null,
+	fontsLoaded: false, // texts are laid out only once the fonts have loaded
+	tickerHeight: 0, // height of the middle row as CSS sets it, in CSS pixels, once the fonts have loaded
 
 	// Position of a mouse, pen or touching finger, or null while there is none
 	pointerX: null as number | null,
 	pointerY: null as number | null,
-	crossShown: false, // whether the cursor's cross is shown, for a mouse or pen
 
 	invertedAt: -Infinity, // time of the last click on a text row
 	animationFrame: 0,

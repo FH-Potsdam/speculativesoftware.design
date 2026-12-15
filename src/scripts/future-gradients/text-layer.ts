@@ -5,7 +5,6 @@
 // geometry from layout.ts sets the vertical positions, so text and canvas
 // always meet.
 
-import { GRID_MARGIN, TICKER_SPEED } from "./config";
 import {
 	fixedRow,
 	linesStart,
@@ -18,7 +17,7 @@ import {
 	unitY,
 } from "./layout";
 import { drawAll, soundLabel } from "./render";
-import { pixelScale, state, unitPixels, view, type RowName, type Section } from "./state";
+import { pixelScale, state, unitPixels, type RowName, type Section } from "./state";
 
 interface TextActions {
 	/** A text row was activated, as by a click on it */
@@ -29,9 +28,9 @@ interface TextActions {
 
 let root: HTMLElement | null = null;
 let soundButton: HTMLButtonElement | null = null;
-// The links to the imprint and privacy policy, on the same row as the sound switch
-let legalLinks: HTMLElement | null = null;
-let ticker: { track: HTMLElement; item: HTMLElement } | null = null;
+// The texts on the sound switch's row: the switch and the legal links
+let soundRowTexts: HTMLElement[] = [];
+let tickerTrack: HTMLElement | null = null;
 // The buttons and sections of the text rows, found once, by row name
 const toggles = new Map<string, HTMLElement>();
 const panels = new Map<string, HTMLElement>();
@@ -43,18 +42,12 @@ const panel = (name: string) => panels.get(name) ?? null;
 
 const rowOfToggle = (element: HTMLElement) => textRow(element.dataset.row as RowName)?.index ?? -1;
 
-const isKeyboardFocused = (element: Element | null) =>
-	element !== null && element === document.activeElement && element.matches(":focus-visible");
-
 /** Index of the text row with a keyboard-focused element, or -1 */
 export function focusedRow() {
-	if (isKeyboardFocused(soundButton)) return soundRow();
-	if (legalLinks?.contains(document.activeElement) && isKeyboardFocused(document.activeElement)) {
-		return soundRow();
-	}
 	const element = document.activeElement as HTMLElement | null;
-	if (!element?.dataset.row || !isKeyboardFocused(element)) return -1;
-	return rowOfToggle(element);
+	if (!element?.matches(":focus-visible")) return -1;
+	if (element.closest("[data-sound-row]")) return soundRow();
+	return element.dataset.row ? rowOfToggle(element) : -1;
 }
 
 /** Swaps the colors of a row's texts, as the canvas swaps the colors behind them */
@@ -63,16 +56,14 @@ export function highlightRow(i: number, on: boolean) {
 		if (row.index !== i) continue;
 		toggle(row.name)?.toggleAttribute("data-highlighted", on);
 	}
-	if (i === soundRow()) {
-		soundButton?.toggleAttribute("data-highlighted", on);
-		legalLinks?.toggleAttribute("data-highlighted", on);
-	}
+	if (i !== soundRow()) return;
+	for (const text of soundRowTexts) text.toggleAttribute("data-highlighted", on);
 }
 
 export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 	root = element;
 	soundButton = root.querySelector<HTMLButtonElement>("[data-sound]");
-	legalLinks = root.querySelector<HTMLElement>("[data-legal]");
+	soundRowTexts = [...root.querySelectorAll<HTMLElement>("[data-sound-row]")];
 	for (const button of root.querySelectorAll<HTMLElement>("[data-row]")) {
 		const name = button.dataset.row!;
 		toggles.set(name, button);
@@ -80,31 +71,22 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 		if (content) panels.set(name, content);
 	}
 
-	// A copy follows the running line, so that it starts over without a gap
-	const track = root.querySelector<HTMLElement>("[data-ticker-track]");
-	const item = track?.firstElementChild;
-	if (track && item instanceof HTMLElement) {
-		const copy = item.cloneNode(true) as HTMLElement;
-		copy.setAttribute("aria-hidden", "true");
-		track.append(copy);
-		ticker = { track, item };
-	}
+	tickerTrack = root.querySelector<HTMLElement>("[data-ticker-track]");
 
 	root.addEventListener("click", (event) => {
+		// The end of a drag that started on a text is not a click, and does not follow
+		// a link. Enter and Space (detail 0) always are, even after a drag.
+		if (event.detail !== 0 && state.dragged) {
+			event.preventDefault();
+			return;
+		}
 		const target = event.target as Element;
 		if (target.closest("[data-sound]")) {
 			actions.toggleSound();
 			return;
 		}
-		// The end of a drag that started on a link does not follow it
-		if (target.closest("[data-legal] a")) {
-			if (event.detail !== 0 && state.dragged) event.preventDefault();
-			return;
-		}
 		const button = target.closest<HTMLElement>("[data-toggle]");
-		// The end of a drag that started on a text is not a click. Enter and Space
-		// (detail 0) always are, even when the last pointer press was a drag.
-		if (button && (event.detail === 0 || !state.dragged)) actions.activateRow(rowOfToggle(button));
+		if (button) actions.activateRow(rowOfToggle(button));
 	});
 
 	root.addEventListener("focusin", () => drawAll());
@@ -115,47 +97,14 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 	});
 }
 
-// Font sizes, unit and text shifts for the CSS, in CSS pixels
-export function applyTypography() {
-	const { typography } = state;
-	if (!typography) return;
-	const style = document.documentElement.style;
-	const set = (name: string, value: number) => style.setProperty(name, `${value}px`);
-	set("--unit", unitPixels());
-	set("--bar-size", typography.barSize);
+// Sets the unit for the CSS, in CSS pixels, and shows the texts
+export function applyUnit() {
+	document.documentElement.style.setProperty("--unit", `${unitPixels()}px`);
 	root?.toggleAttribute("data-ready", true);
-
-	// The line moves its own size in font sizes per second. Its width grows with
-	// its font size, so the duration is the same for every window size and is
-	// set only once: a new one would make the running line jump.
-	const { track, item } = ticker ?? {};
-	if (track && item && !track.style.getPropertyValue("--ticker-duration")) {
-		const size = parseFloat(getComputedStyle(track).fontSize);
-		const seconds = item.offsetWidth / size / TICKER_SPEED;
-		track.style.setProperty("--ticker-duration", `${seconds}s`);
-	}
 }
 
 /** Height of the running line with its space above and below, as CSS sets it, in CSS pixels */
-export const tickerHeight = () => ticker?.track.getBoundingClientRect().height ?? 0;
-
-/** Width that each text of the desktop's top row has, in CSS pixels, from the grid in CSS */
-export function barRoom() {
-	const header = toggle("header");
-	const width = view.canvas.clientWidth;
-	if (!header) return { sound: width, studio: width, legal: width };
-	const styles = getComputedStyle(header);
-	const studioLeft = parseFloat(styles.left);
-	const gutter = parseFloat(styles.getPropertyValue("--grid-gutter")) || 0;
-	const column = (width - 2 * GRID_MARGIN - 11 * gutter) / 12; // --col-width in CSS
-	// The sound switch, in the first column, ends a gutter before the studio's
-	// title. The title has six columns; the legal links the last three.
-	return {
-		sound: studioLeft - GRID_MARGIN - gutter,
-		studio: 6 * column + 5 * gutter,
-		legal: 3 * column + 2 * gutter,
-	};
-}
+export const tickerHeight = () => tickerTrack?.getBoundingClientRect().height ?? 0;
 
 // The height of each section, in units, from the laid out HTML of its texts. A
 // text longer than the room on the screen scrolls inside its section.
@@ -194,7 +143,7 @@ export function syncPanels() {
 
 function placeOnRow(element: HTMLElement, i: number, scale: number) {
 	element.style.top = `${rowTop(i) / scale}px`;
-	element.style.height = element.style.lineHeight = `${(rowBottom(i) - rowTop(i)) / scale}px`;
+	element.style.height = `${(rowBottom(i) - rowTop(i)) / scale}px`;
 }
 
 // The lines of a section stay in place and are uncovered as it opens
@@ -212,7 +161,7 @@ function placePanel(content: HTMLElement, section: Section, height: number, scal
 
 // Places every text on its row. Called with every drawing, as rows move.
 export function placeText() {
-	if (!root || !state.typography) return;
+	if (!root || !state.fontsLoaded) return;
 	// Read once, as each read after a change of style would make the browser lay out again
 	const scale = pixelScale();
 	const fixed = fixedRow();
@@ -235,7 +184,6 @@ export function placeText() {
 		soundButton.hidden = false;
 		const label = soundLabel();
 		if (soundButton.textContent !== label) soundButton.textContent = label;
-		placeOnRow(soundButton, soundRow(), scale);
 	}
-	if (legalLinks) placeOnRow(legalLinks, soundRow(), scale);
+	for (const text of soundRowTexts) placeOnRow(text, soundRow(), scale);
 }

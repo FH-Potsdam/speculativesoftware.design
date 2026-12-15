@@ -188,7 +188,7 @@ export function drawAll() {
 	drawOnTop(hovered);
 	placeText();
 	// Rows can move under a resting mouse
-	if (state.crossShown && state.pointerY !== null) {
+	if (view.crossV.hasAttribute("data-visible") && state.pointerY !== null) {
 		showHorizontalLine(state.pointerY);
 	}
 }
