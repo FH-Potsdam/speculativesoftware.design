@@ -134,6 +134,12 @@
 	   letter spacing. PageContent.astro gives the characters and the columns of each
 	   text (--*-chars, --*-cols). */
 	.js .content {
+		/* Lies over the canvas; clicks between the texts reach it */
+		position: fixed;
+		z-index: 1;
+		inset: 0;
+		pointer-events: none;
+
 		--char: calc(var(--mono-advance) + var(--bar-tracking));
 		--sound-width: calc(var(--sound-chars) * var(--char));
 		--studio-width: calc(var(--studio-chars) * var(--char));
@@ -221,14 +227,6 @@
 
 	/* --- Text on the rows --- */
 
-	.js .content {
-		position: fixed;
-		z-index: 1;
-		inset: 0;
-		/* Clicks between the texts reach the canvas */
-		pointer-events: none;
-	}
-
 	.js .content__heading {
 		position: absolute;
 		width: 1px;
@@ -239,7 +237,7 @@
 	}
 
 	/* Hidden until the fonts have loaded and the rows are laid out */
-	.js .content:not([data-ready]) :is(.row-text, .panel) {
+	.js .content:not([data-ready]) .row-text {
 		visibility: hidden;
 	}
 
@@ -341,10 +339,10 @@
 		white-space: pre;
 	}
 
-	/* The dot between the end of the line and its start */
+	/* The dot between the end of the line and its start, from PageContent.astro */
 	.js .ticker__item::after {
-		content: " · ";
-		content: " · " / "";
+		content: attr(data-separator);
+		content: attr(data-separator) / "";
 	}
 
 	/* A copy of the line and its dot follows it, so that it starts over without a
@@ -399,7 +397,6 @@
 	.js .panel__column {
 		grid-row: 1;
 		grid-column: var(--grid-col) / calc(var(--grid-last) + 1);
-		position: relative;
 		pointer-events: auto;
 		-webkit-user-select: text;
 		user-select: text;

@@ -27,8 +27,8 @@ const rows = [
 	{ id: "main", texts: main },
 ];
 
-// The middle row shows its texts as one running line, a dot between them and
-// after the last (see .ticker__item::after)
+// The middle row shows its texts as one running line, a dot between them and,
+// with JavaScript, after the last (see .ticker__item::after)
 const separator = " · ";
 const line = main.map(({ text }) => text).join(separator);
 
@@ -56,17 +56,18 @@ const textLengths = {
 		<div class="item">
 			<h2 class="item__heading">
 				<button
-					class:list={["row-text", "toggle", id === "main" ? "ticker" : "bar-text"]}
+					class:list={["row-text", id === "main" ? "ticker" : "bar-text"]}
 					type="button"
 					data-row={id}
-					data-toggle
 					aria-expanded="true"
 					aria-controls={`panel-${id}`}
 					style={{ "--grid-col": texts[0]!.column }}
 				>
 					{id === "main" ? (
 						<span class="ticker__track" data-ticker-track data-line={line + separator}>
-							<span class="ticker__item">{line}</span>
+							<span class="ticker__item" data-separator={separator}>
+								{line}
+							</span>
 						</span>
 					) : (
 						texts[0]!.text
