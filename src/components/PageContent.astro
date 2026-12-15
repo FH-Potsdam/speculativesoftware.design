@@ -6,13 +6,14 @@
 // translatable.
 import type { PageModel, PageText } from "../lib/page-model";
 import { parseLinks } from "../lib/rich-text";
+import Link from "./Link.astro";
 
 interface Props {
 	model: PageModel;
 }
 
 const { model } = Astro.props;
-const { heading, header, main, sound } = model;
+const { heading, header, main, sound, legal } = model;
 
 // Place of a section's lines on the 12-column grid (see globals.css)
 const gridVars = ({ column, lastColumn }: PageText) => ({
@@ -26,31 +27,47 @@ const rows = [
 	{ id: "main", texts: main },
 ];
 
-// Links to other websites open in a new tab
-const isExternal = (href: string) => new URL(href, Astro.url).origin !== Astro.url.origin;
+// The middle row shows its texts as one running line, a dot between them and,
+// with JavaScript, after the last (see .ticker__item::after)
+const separator = " · ";
+const line = main.map(({ text }) => text).join(separator);
 
-// The middle row shows its texts as one running line
-const line = main.map(({ text }) => text).join(" · ");
+// What CSS needs to size the top row's texts to fit their columns (--bar-size) and
+// to time the running line (.ticker__track): the lengths of the texts in the
+// monospaced font, in characters, and the columns of the top row's texts. The
+// sound switch has the columns before the studio's title, the legal links those after.
+const chars = (text: string) => [...text].length;
+const textLengths = {
+	"--studio-chars": chars(header.text),
+	"--sound-chars": Math.max(chars(sound.on), chars(sound.off)),
+	"--legal-chars": legal.links.reduce((sum, { text }) => sum + chars(text), 0),
+	"--legal-gaps": legal.links.length - 1,
+	"--ticker-chars": chars(line + separator),
+	"--sound-cols": header.column - 1,
+	"--studio-cols": header.lastColumn - header.column + 1,
+	"--legal-cols": 12 - header.lastColumn,
+};
 ---
 
-<main class="content" data-page-content>
+<main class="content" data-page-content style={textLengths}>
 	<h1 class="content__heading">{heading}</h1>
 
 	{rows.map(({ id, texts }) => (
 		<div class="item">
 			<h2 class="item__heading">
 				<button
-					class:list={["row-text", "toggle", { ticker: id === "main" }]}
+					class:list={["row-text", id === "main" ? "ticker" : "bar-text"]}
 					type="button"
 					data-row={id}
-					data-toggle
 					aria-expanded="true"
 					aria-controls={`panel-${id}`}
 					style={{ "--grid-col": texts[0]!.column }}
 				>
 					{id === "main" ? (
-						<span class="ticker__track" data-ticker-track>
-							<span class="ticker__item">{line}</span>
+						<span class="ticker__track" data-ticker-track data-line={line + separator}>
+							<span class="ticker__item" data-separator={separator}>
+								{line}
+							</span>
 						</span>
 					) : (
 						texts[0]!.text
@@ -66,15 +83,7 @@ const line = main.map(({ text }) => text).join(" · ");
 									<>
 										{k > 0 && <br />}
 										{parseLinks(content).map((part) =>
-											typeof part === "string" ? (
-												part
-											) : isExternal(part.href) ? (
-												<a href={part.href} target="_blank" rel="noopener noreferrer">
-													{part.text}
-												</a>
-											) : (
-												<a href={part.href}>{part.text}</a>
-											),
+											typeof part === "string" ? part : <Link href={part.href}>{part.text}</Link>,
 										)}
 									</>
 								))}
@@ -86,7 +95,13 @@ const line = main.map(({ text }) => text).join(" · ");
 		</div>
 	))}
 
-	<button class="row-text sound" type="button" data-sound hidden>
-		{sound}
+	<button class="row-text bar-text sound" type="button" data-sound data-sound-row hidden>
+		{sound.on}
 	</button>
+
+	<nav class="row-text bar-text legal" aria-label={legal.label} data-sound-row>
+		{legal.links.map(({ text, href }) => (
+			<Link href={href}>{text}</Link>
+		))}
+	</nav>
 </main>

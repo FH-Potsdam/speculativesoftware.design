@@ -15,8 +15,9 @@ export const MIN_PERIOD = 1; // distance from one repetition of a row to the nex
 export const MAX_PERIOD = 1.5;
 export const MIN_PACE = 0.2; // how far a row moves compared to the scroll distance
 export const MAX_PACE = 1;
-export const MIN_OPACITY = 0.5;
+export const MIN_OPACITY = 0.5; // strength of a clearly blue color (0 = white, 1 = full blue)
 export const MAX_OPACITY = 1;
+export const NEAR_WHITE = 0.15; // strongest blue that still counts as close to white
 export const LOOP_LENGTH = 5; // scroll distance after which all rows have come full circle, in screen widths
 
 // Opening of the page: all rows start alike and stay still before they change
@@ -30,27 +31,18 @@ export const MIN_CHANGE = 5.625; // seconds a value takes from one random value 
 export const MAX_CHANGE = 15; // ...at a speed of 1
 export const MIN_SPEED = 0.3; // slowest and fastest rate at which a row changes
 export const MAX_SPEED = 2;
+// Bands, as shares of the screen width
+export const MIN_HALF_WIDTH = 0.04; // half the width of the narrowest band...
+export const MAX_HALF_WIDTH = 0.55; // ...and of the widest
+export const MAX_NEW_HALF_WIDTH = 0.25; // widest a further band starts out
+export const MIN_FIRST_WIDTH = 0.4; // narrowest first band, as a share of its distance to the nearer edge
+export const MAX_SOLID_SHARE = 0.6; // largest share of a band in its full color, without the soft edges
 
 // Rows, in units; a gradient row takes about one
 export const TOP_ROW_UNITS = 2.4; // height of the studio's row on the desktop
 export const TEXT_ROW_UNITS = 3; // height of the studio's and the sound row on phones
 export const INVERT_FADE = 0.5; // seconds the gradient rows take to return after a text row click
-export const LINE_UNITS = 2.4; // height of a line in the information section
-export const SECTION_PADDING = 2; // space before the first and after the last line
 export const OPEN_DURATION = 0.5; // seconds the information section takes to open or close
-
-// Type. Sizes are in rem, so that they follow the visitor's default font size.
-export const BODY_SIZE = 0.975; // text of the information sections (15.6px)
-export const TOP_BAR_SCALE = 1.1; // the desktop's top row, compared with the body text
-export const BAR_TRACKING = 0.1; // space after each letter of the top row, in font sizes
-export const PHONE_BAR_SIZE = 1; // largest size of the phone's studio and sound rows
-
-// The middle row: the dates and the title as one running line
-export const TICKER_SAMPLE = "Fork the Future";
-export const TICKER_SCALE = 0.5; // font size, compared with the sample running from margin to margin
-export const PHONE_TICKER_SCALE = 0.8; // ...relatively larger on a narrow screen
-export const TICKER_PADDING = 0.15; // space above and below the line, in font sizes
-export const TICKER_SPEED = 1; // distance it moves per second, in font sizes
 
 export const DRAG_THRESHOLD = 4; // pointer travel in pixels from which a press counts as a drag
 export const TOUCH_DRAG_THRESHOLD = 10; // ...more for a finger, which trembles when it taps

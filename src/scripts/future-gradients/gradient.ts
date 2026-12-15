@@ -3,16 +3,22 @@ import {
 	LOOP_LENGTH,
 	MAX_CENTER,
 	MAX_CHANGE,
+	MAX_HALF_WIDTH,
+	MAX_NEW_HALF_WIDTH,
 	MAX_OPACITY,
 	MAX_PACE,
 	MAX_PERIOD,
+	MAX_SOLID_SHARE,
 	MAX_SPEED,
 	MIN_CENTER,
 	MIN_CHANGE,
+	MIN_FIRST_WIDTH,
+	MIN_HALF_WIDTH,
 	MIN_OPACITY,
 	MIN_PACE,
 	MIN_PERIOD,
 	MIN_SPEED,
+	NEAR_WHITE,
 } from "./config";
 
 const random = (min: number, max: number) => min + Math.random() * (max - min);
@@ -58,10 +64,12 @@ const wanderingBetween = (min: number, max: number, start = random(min, max)) =>
 
 // Either close to white or clearly blue, so that the two keep trading places
 const randomStrength = () =>
-	Math.random() < 0.5 ? random(0, 0.15) : random(MIN_OPACITY, MAX_OPACITY);
+	Math.random() < 0.5 ? random(0, NEAR_WHITE) : random(MIN_OPACITY, MAX_OPACITY);
 
 // Whether a further blue band is about to appear or to disappear
 const randomPresence = () => (Math.random() < 0.5 ? 0 : 1);
+
+const randomSolidShare = () => random(0, MAX_SOLID_SHARE);
 
 interface BandStart {
 	center: number;
@@ -76,8 +84,8 @@ function randomBand(): BandStart {
 	return {
 		center,
 		// Narrow enough that both screen edges are white at the starting position
-		halfWidth: Math.min(center, 1 - center) * random(0.4, 1),
-		solidShare: random(0, 0.6),
+		halfWidth: Math.min(center, 1 - center) * random(MIN_FIRST_WIDTH, 1),
+		solidShare: randomSolidShare(),
 		strength: random(MIN_OPACITY, MAX_OPACITY),
 	};
 }
@@ -85,7 +93,7 @@ function randomBand(): BandStart {
 interface Band {
 	center: Wandering;
 	halfWidth: Wandering;
-	solidShare: Wandering; // how quickly it changes (high = fast)
+	solidShare: Wandering; // share in its full color, between the soft edges
 	strength: Wandering; // from white to blue
 	presence: Wandering; // opacity of the whole band
 }
@@ -118,8 +126,8 @@ export function createGradient(scrolled: number, start: BandStart = randomBand()
 
 	const createBand = (band: BandStart & { presence: number; next: () => number }): Band => ({
 		center: wanderingBetween(0, 1, band.center),
-		halfWidth: wanderingBetween(0.04, 0.55, band.halfWidth),
-		solidShare: wanderingBetween(0, 0.6, band.solidShare),
+		halfWidth: wanderingBetween(MIN_HALF_WIDTH, MAX_HALF_WIDTH, band.halfWidth),
+		solidShare: wanderingBetween(0, MAX_SOLID_SHARE, band.solidShare),
 		strength: wandering(band.strength, randomStrength),
 		presence: wandering(band.presence, band.next),
 	});
@@ -134,8 +142,8 @@ export function createGradient(scrolled: number, start: BandStart = randomBand()
 	const further = Array.from({ length: COLOR_BANDS - 1 }, () =>
 		createBand({
 			center: random(0, 1),
-			halfWidth: random(0.04, 0.25),
-			solidShare: random(0, 0.6),
+			halfWidth: random(MIN_HALF_WIDTH, MAX_NEW_HALF_WIDTH),
+			solidShare: randomSolidShare(),
 			strength: randomStrength(),
 			presence: 0,
 			next: randomPresence,
@@ -172,18 +180,17 @@ export function advanceRow(row: Gradient, seconds: number) {
 }
 
 // Where a band of a row is currently on screen: scrolling shifts it, and it
-// comes round again after every period of the row
-export function visibleCenters(
+// comes round again after every period of the row. Returns the center of its
+// first repetition that reaches onto the screen; the others follow a period apart
+// for as long as center - halfWidth < 1.
+export function firstCenter(
 	{ pace, period, offset }: Gradient,
 	center: number,
 	halfWidth: number,
 	scrolled: number,
 ) {
 	const shifted = center + offset - scrolled * pace + halfWidth;
-	let visible = (((shifted % period) + period) % period) - halfWidth;
-	const centers: number[] = [];
-	for (; visible - halfWidth < 1; visible += period) centers.push(visible);
-	return centers;
+	return (((shifted % period) + period) % period) - halfWidth;
 }
 
 // Strength of the color a row shows at a horizontal position (share of the
@@ -191,12 +198,15 @@ export function visibleCenters(
 export function strengthAt(row: Gradient, x: number, scrolled: number) {
 	let color = row.background.value;
 	for (const band of row.bands) {
+		const presence = band.presence.value;
+		if (presence === 0) continue;
 		const halfWidth = band.halfWidth.value;
 		const ramp = (1 - band.solidShare.value) / 2;
-		for (const center of visibleCenters(row, band.center.value, halfWidth, scrolled)) {
+		const first = firstCenter(row, band.center.value, halfWidth, scrolled);
+		for (let center = first; center - halfWidth < 1; center += row.period) {
 			const across = (x - center + halfWidth) / (2 * halfWidth); // 0 to 1 within the band
 			if (across <= 0 || across >= 1) continue;
-			const opacity = band.presence.value * Math.min(1, across / ramp, (1 - across) / ramp);
+			const opacity = presence * Math.min(1, across / ramp, (1 - across) / ramp);
 			color += (band.strength.value - color) * opacity;
 		}
 	}

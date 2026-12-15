@@ -89,15 +89,21 @@ function createNoise(context: AudioContext) {
 		c = 0.57 * c + white * 1.0526913;
 		data[n] = (a + b + c + white * 0.1848) * 0.11;
 	}
+	return buffer;
+}
+
+// A source that repeats the noise without end
+function loopNoise(context: AudioContext, noise: AudioBuffer) {
 	const source = context.createBufferSource();
-	source.buffer = buffer;
+	source.buffer = noise;
 	source.loop = true;
 	return source;
 }
 
 // noise → tone filters → volume → left/right → on/off switch → limiter
 function createChain(context: AudioContext): Chain {
-	const source = createNoise(context);
+	const noise = createNoise(context);
+	const source = loopNoise(context, noise);
 	const band = context.createBiquadFilter();
 	band.type = "bandpass";
 	const muffle = context.createBiquadFilter();
@@ -119,7 +125,7 @@ function createChain(context: AudioContext): Chain {
 		.connect(context.destination);
 	source.start();
 
-	return { context, noise: source.buffer!, band, muffle, volume, panner, power };
+	return { context, noise, band, muffle, volume, panner, power };
 }
 
 // Moves the chain toward the given sound
@@ -172,9 +178,7 @@ function playBurst({ context, noise, power }: Chain, time: number, duration: num
 		return voice;
 	});
 	// ...and a rumble of noise
-	const rumble = context.createBufferSource();
-	rumble.buffer = noise;
-	rumble.loop = true;
+	const rumble = loopNoise(context, noise);
 	const dark = lowpass(900, 8);
 	falling(dark.frequency, 900);
 	rumble.connect(dark).connect(level(3)).connect(together);
@@ -206,8 +210,10 @@ function playBurst({ context, noise, power }: Chain, time: number, duration: num
 let chain: Chain | null = null;
 let wanted = false; // whether the user has switched the sound on
 let onChange = () => {};
+let suspendTimer = 0; // suspends the audio once the fade out has ended
 
-const running = () => wanted && chain?.context.state === "running";
+// The chain while the sound can be heard, otherwise null
+const live = () => (wanted && chain?.context.state === "running" ? chain : null);
 
 function fadeTo(value: number) {
 	if (chain) chain.power.gain.setTargetAtTime(value, chain.context.currentTime, FADE / 3);
@@ -224,6 +230,7 @@ export const Sound = {
 	// Browsers only let sound start from a click or key press
 	start() {
 		wanted = true;
+		clearTimeout(suspendTimer);
 		if (!chain) {
 			const context = new AudioContext();
 			chain = createChain(context);
@@ -239,24 +246,25 @@ export const Sound = {
 		if (chain) {
 			fadeTo(0);
 			const stopping = chain.context;
-			setTimeout(() => {
-				if (!wanted) void stopping.suspend();
-			}, FADE * 2000);
+			clearTimeout(suspendTimer);
+			suspendTimer = window.setTimeout(() => void stopping.suspend(), FADE * 2000);
 		}
 		onChange();
 	},
 
 	/** Whether the sound can currently be heard */
 	get playing() {
-		return running();
+		return live() !== null;
 	},
 
 	update(sample: SoundSample | null, jolt: number) {
-		if (running() && chain) apply(chain, shape(sample, jolt), chain.context.currentTime);
+		const on = live();
+		if (on) apply(on, shape(sample, jolt), on.context.currentTime);
 	},
 
 	burst(duration: number) {
-		if (running() && chain) playBurst(chain, chain.context.currentTime, duration);
+		const on = live();
+		if (on) playBurst(on, on.context.currentTime, duration);
 	},
 
 	set onChange(handler: () => void) {

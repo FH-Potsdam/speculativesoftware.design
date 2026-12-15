@@ -1,23 +1,13 @@
-import { soundSwitch, studio } from "../../data/site";
 import {
 	BAR_ROWS_BELOW,
-	BAR_TRACKING,
 	BAR_UNITS,
-	BODY_SIZE,
-	GRID_MARGIN,
 	MAX_ROWS,
 	MIN_ROWS,
 	MIN_UNIT_REM,
 	MIN_UNITS,
 	OPEN_DURATION,
-	PHONE_BAR_SIZE,
-	PHONE_TICKER_SCALE,
 	PREFERRED_ROWS,
 	TEXT_ROW_UNITS,
-	TICKER_PADDING,
-	TICKER_SAMPLE,
-	TICKER_SCALE,
-	TOP_BAR_SCALE,
 	TOP_ROW_UNITS,
 } from "./config";
 import { reducedMotion } from "./media";
@@ -25,7 +15,6 @@ import {
 	secondsSince,
 	state,
 	view,
-	type FontMetrics,
 	type Section,
 	type Slot,
 	type TextRow,
@@ -36,8 +25,9 @@ import {
 
 // The middle row is as high as its running line needs
 const tickerUnits = () => {
-	if (!state.typography) return 8;
-	return state.typography.tickerHeight / unitPixels();
+	// 8 units until the fonts have loaded, or without a running line
+	if (!state.tickerHeight) return 8;
+	return state.tickerHeight / unitPixels();
 };
 
 // It sits at the center of the screen
@@ -151,13 +141,10 @@ export function setUnitCount(count: number) {
 // Vertical position of a unit boundary, in canvas pixels
 export const unitY = (units: number) => Math.round((units * view.canvas.height) / state.unitCount);
 
-// How far the open sections move a row down, in units; negative = up. A
-// section can be left out, to get how far the other sections move the row.
-function rowShift(i: number, except?: Section) {
+// How far the open sections move a row down, in units; negative = up
+function rowShift(i: number) {
 	if (state.slots[i]!.textRow?.fixed) return 0;
-	return state.sections.reduce((sum, section) => {
-		if (section === except) return sum;
-		const { textRow, shift, upShare } = section;
+	return state.sections.reduce((sum, { textRow, shift, upShare }) => {
 		const up = shift * upShare;
 		return i <= textRow.index ? sum - up : sum + shift - up;
 	}, 0);
@@ -202,15 +189,8 @@ export function sectionStart({ textRow: { index } }: Section) {
 // Unit from which the lines of a section are placed. They stay where they are and
 // are uncovered while the section opens, downward or upward, but follow their
 // row as other sections move it.
-export function linesStart(section: Section) {
-	const {
-		textRow: { index },
-		units,
-		upShare,
-	} = section;
-	const slot = state.slots[index]!;
-	return slot.top + slot.units + rowShift(index, section) - units * upShare;
-}
+export const linesStart = (section: Section) =>
+	sectionStart(section) - (section.units - section.shift) * section.upShare;
 
 // Index of the row at a vertical position, or -1 inside an information section
 export function rowAt(clientY: number) {
@@ -218,13 +198,11 @@ export function rowAt(clientY: number) {
 	// The fixed row lies on top of whatever has moved under it
 	const fixed = fixedRow();
 	if (fixed >= 0 && y >= rowTop(fixed) && y < rowBottom(fixed)) return fixed;
-	let last = 0;
 	for (let i = 0; i < state.slots.length; i++) {
 		if (i === fixed) continue;
 		if (y < rowBottom(i)) return y < rowTop(i) ? -1 : i;
-		last = i;
 	}
-	return last;
+	return state.slots.length - 1;
 }
 
 // --- Sections opening and closing -------------------------------------------
@@ -251,81 +229,12 @@ function upShare(section: Section) {
 	return Math.max(0, Math.min(missing, maxUp(section))) / section.units;
 }
 
+// Called when the layout changes
+export function updateUpShares() {
+	for (const section of state.sections) section.upShare = upShare(section);
+}
+
+// Called with every frame in which sections move
 export function updateShifts() {
-	for (const section of state.sections) {
-		section.upShare = upShare(section);
-		section.shift = openAmount(section) * section.units;
-	}
-}
-
-// --- Text -------------------------------------------------------------------
-
-export const bodyFont = (size: number) => `600 ${size}px ${state.fonts.body}`;
-export const monoFont = (size: number) => `400 ${size}px ${state.fonts.mono}`;
-
-export function measureFont(font: (size: number) => string, sample: string): FontMetrics {
-	const { ctx } = view;
-	ctx.font = font(100);
-	const box = ctx.measureText(sample);
-	return {
-		ascent: box.actualBoundingBoxAscent / 100,
-		descent: box.actualBoundingBoxDescent / 100,
-	};
-}
-
-// The distance that moves HTML text to where its letters sit centered in its
-// row. HTML centers text by the font's line metrics, not by the letters.
-function textShift(font: (size: number) => string, metrics: FontMetrics, size: number) {
-	const { ctx } = view;
-	ctx.font = font(size);
-	const box = ctx.measureText("x");
-	const letters = (metrics.ascent - metrics.descent) * size;
-	const line = box.fontBoundingBoxAscent - box.fontBoundingBoxDescent;
-	return (letters - line) / 2;
-}
-
-// Font sizes for the current window size. barRoom is the width that each text of
-// the desktop's top row has, in CSS pixels.
-export function createTypography(remPixels: number, barRoom: { sound: number; studio: number }) {
-	const { canvas, ctx } = view;
-	const { metrics, isMobile } = state;
-	if (!metrics) return;
-	const width = canvas.clientWidth - 2 * GRID_MARGIN;
-
-	// The running line follows the width of the screen
-	ctx.font = monoFont(100);
-	const box = ctx.measureText(TICKER_SAMPLE);
-	const inkPerPixel = (box.actualBoundingBoxLeft + box.actualBoundingBoxRight) / 100;
-	const scale = isMobile ? PHONE_TICKER_SCALE : TICKER_SCALE;
-	const tickerSize = (scale * width) / inkPerPixel;
-	const tickerHeight =
-		(metrics.mono.ascent + metrics.mono.descent + 2 * TICKER_PADDING) * tickerSize;
-
-	// The texts of the top rows shrink where they would not fit. Their width per
-	// pixel of font size, with the space after each letter:
-	const widthPerPixel = (text: string) =>
-		ctx.measureText(text).width / 100 + BAR_TRACKING * text.length;
-	const bodySize = BODY_SIZE * remPixels;
-	let barSize: number;
-	if (isMobile) {
-		// Each text has a row of its own and the whole width
-		const longest = Math.max(widthPerPixel(studio.title), widthPerPixel(soundSwitch.off));
-		barSize = Math.min(PHONE_BAR_SIZE * remPixels, width / longest);
-	} else {
-		barSize = Math.min(
-			bodySize * TOP_BAR_SCALE,
-			barRoom.sound / widthPerPixel(soundSwitch.off),
-			barRoom.studio / widthPerPixel(studio.title),
-		);
-	}
-
-	state.typography = {
-		bodySize,
-		bodyShift: textShift(bodyFont, metrics.body, bodySize),
-		barSize,
-		barShift: textShift(monoFont, metrics.mono, barSize),
-		tickerSize,
-		tickerShift: textShift(monoFont, metrics.mono, tickerSize),
-		tickerHeight,
-	};
+	for (const section of state.sections) section.shift = openAmount(section) * section.units;
 }

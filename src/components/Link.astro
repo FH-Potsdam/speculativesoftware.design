@@ -1,0 +1,14 @@
+---
+// A link in a text. Links to other websites open in a new tab.
+interface Props {
+	href: string;
+}
+
+const { href } = Astro.props;
+const external = new URL(href, Astro.url).origin !== Astro.url.origin;
+const newTab = external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+---
+
+<a href={href} {...newTab}>
+	<slot />
+</a>

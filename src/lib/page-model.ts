@@ -1,4 +1,4 @@
-import { exhibition, site, soundSwitch, studio } from "../data/site";
+import { exhibition, legalLinks, soundSwitch, studio } from "../data/site";
 
 // The description of the page that the HTML (PageContent.astro) is built from.
 // The script (src/scripts/future-gradients) reads the rows from that HTML and
@@ -23,8 +23,10 @@ export interface PageModel {
 	header: PageText;
 	/** Texts of the middle row, which run as one line; their lines share one section */
 	main: PageText[];
-	/** Label of the sound switch while the sound is off; the script swaps it */
-	sound: string;
+	/** Labels of the sound switch while the sound is off and on; the script swaps them */
+	sound: typeof soundSwitch;
+	/** Links to the imprint and privacy policy, on the sound switch's row */
+	legal: typeof legalLinks;
 }
 
 /** Splits a text into paragraphs at "\n\n" and into lines at "\n" */
@@ -34,7 +36,7 @@ export function homeModel(): PageModel {
 	const { name, street, postalCode, city } = exhibition.venue;
 
 	return {
-		heading: site.title,
+		heading: exhibition.title,
 		header: {
 			column: 4,
 			lastColumn: 9,
@@ -55,6 +57,7 @@ export function homeModel(): PageModel {
 				paragraphs: toParagraphs(exhibition.description),
 			},
 		],
-		sound: soundSwitch.on,
+		sound: soundSwitch,
+		legal: legalLinks,
 	};
 }

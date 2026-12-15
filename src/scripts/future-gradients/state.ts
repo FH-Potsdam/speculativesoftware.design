@@ -39,23 +39,6 @@ export interface Section {
 	toggledAt: number; // ...and when that was
 }
 
-/** Heights of the letters, per pixel of font size */
-export interface FontMetrics {
-	ascent: number; // extent above and below the baseline, used for centering
-	descent: number;
-}
-
-/** Type for the current window size, in CSS pixels */
-export interface Typography {
-	bodySize: number;
-	bodyShift: number; // moves HTML text to where its letters sit centered
-	barSize: number;
-	barShift: number;
-	tickerSize: number;
-	tickerShift: number;
-	tickerHeight: number;
-}
-
 export const view = {} as {
 	canvas: HTMLCanvasElement;
 	ctx: CanvasRenderingContext2D;
@@ -75,16 +58,16 @@ export const state = {
 	rows: [] as Gradient[], // the random gradients, by row
 	scrolled: 0, // total distance scrolled, in screen widths, without limit in either direction
 
-	fonts: { body: "sans-serif", mono: "monospace" },
-	metrics: null as { body: FontMetrics; mono: FontMetrics } | null, // empty until the fonts have loaded
-	typography: null as Typography | null,
+	fontsLoaded: false, // texts are laid out only once the fonts have loaded
+	tickerHeight: 0, // height of the middle row as CSS sets it, in CSS pixels, once the fonts have loaded
 
 	// Position of a mouse, pen or touching finger, or null while there is none
 	pointerX: null as number | null,
 	pointerY: null as number | null,
 
 	invertedAt: -Infinity, // time of the last click on a text row
-	animationFrame: 0,
+	settling: false, // whether sections moved or colors returned at the last frame
+	drawnScrolled: 0, // scroll distance at the last drawing of the gradient rows
 	userScrolledAt: -Infinity, // time of the user's last scrolling
 	press: null as { x: number; y: number; lastX: number } | null,
 	dragged: false, // whether the current or last press became a drag

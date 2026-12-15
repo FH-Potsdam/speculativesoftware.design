@@ -2,7 +2,6 @@
 // can be scrolled sideways, sound under the cursor or finger, and open
 // information sections from their text rows.
 
-import { exhibition, studio } from "../../data/site";
 import {
 	AUTO_PAUSE,
 	AUTO_SPEED,
@@ -18,12 +17,8 @@ import {
 } from "./config";
 import { advanceRow, createGradient } from "./gradient";
 import {
-	bodyFont,
-	createTypography,
 	isOpening,
 	isTextRow,
-	measureFont,
-	monoFont,
 	openAmount,
 	pickUnitCount,
 	rowAt,
@@ -32,6 +27,7 @@ import {
 	setFormat,
 	setUnitCount,
 	updateShifts,
+	updateUpShares,
 } from "./layout";
 import { finePointer, mobileFormat, reducedMotion } from "./media";
 import {
@@ -46,11 +42,12 @@ import {
 import { Sound, type SoundSample } from "./sound";
 import { secondsSince, state, view, type Section } from "./state";
 import {
-	applyTypography,
+	applyUnit,
 	attachTextLayer,
-	barRoom,
 	measureSections,
+	showSoundLabel,
 	syncPanels,
+	tickerHeight,
 } from "./text-layer";
 
 // --- Animation of sections and inversion -------------------------------------
@@ -74,20 +71,19 @@ function soundSample(): SoundSample | null {
 }
 
 // While the colors are inverted, the noise makes room for the burst
-const updateSound = () => Sound.update(soundSample(), inversionLevel());
-
-// Redraws until the sections have moved and the colors are back to the original
-function animate() {
-	const unfinished = secondsSince(state.invertedAt) < INVERT_FADE || state.sections.some(isOpening);
-	updateShifts();
-	drawAll();
-	updateSound(); // right away, so that an inversion is heard at the instant of the click
-	if (unfinished) state.animationFrame = requestAnimationFrame(animate);
+function updateSound() {
+	if (Sound.playing) Sound.update(soundSample(), inversionLevel());
 }
 
-function restartAnimation() {
-	cancelAnimationFrame(state.animationFrame);
-	animate();
+// Whether sections are moving or the colors returning to the original
+const settling = () =>
+	secondsSince(state.invertedAt) < INVERT_FADE || state.sections.some(isOpening);
+
+// Draws the moved sections and inverted colors at once; evolve() carries on
+function redrawNow() {
+	updateShifts();
+	drawAll();
+	updateSound(); // so that an inversion is heard at the instant of the click
 }
 
 // Starts opening or closing a section. Returns whether anything changes.
@@ -119,12 +115,12 @@ function activateRow(i: number) {
 	}
 
 	const moving = setSections((section) => section.textRow.index === i && !section.open);
-	if (moving || isTextRow(i)) restartAnimation();
+	if (moving || isTextRow(i)) redrawNow();
 	else redrawRow(i);
 }
 
 function closeSections() {
-	if (setSections(() => false)) restartAnimation();
+	if (setSections(() => false)) redrawNow();
 }
 
 // --- Sound ------------------------------------------------------------------
@@ -148,12 +144,11 @@ function rememberSound(on: boolean) {
 	}
 }
 
-const setSound = (on: boolean) => (on ? Sound.start() : Sound.stop());
-
 function toggleSound() {
 	const on = !Sound.playing;
 	rememberSound(on);
-	setSound(on);
+	if (on) Sound.start();
+	else Sound.stop();
 }
 
 // After a reload the sound carries on. A browser that only allows this after a
@@ -168,14 +163,15 @@ function resumeSound(event?: Event) {
 
 const remPixels = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
-// Recalculates the type, rows and sections and redraws everything
-function updateLayout() {
-	if (state.metrics) {
-		createTypography(remPixels(), barRoom());
-		setUnitCount(state.unitCount); // the middle row follows the size of its text
-		applyTypography();
+// Recalculates the rows and sections and redraws everything
+function updateLayout(unitCount = state.unitCount) {
+	if (state.fontsLoaded) state.tickerHeight = tickerHeight(); // the middle row follows its text
+	setUnitCount(unitCount);
+	if (state.fontsLoaded) {
+		applyUnit();
 		measureSections();
 	}
+	updateUpShares();
 	updateShifts();
 	drawAll();
 }
@@ -189,8 +185,7 @@ function resize() {
 		setFormat(mobileFormat.matches);
 		syncPanels();
 	}
-	setUnitCount(pickUnitCount(canvas.height, canvas.clientHeight, remPixels()));
-	updateLayout();
+	updateLayout(pickUnitCount(canvas.height, canvas.clientHeight, remPixels()));
 }
 
 // --- Continuous change --------------------------------------------------------
@@ -218,7 +213,18 @@ function evolve(time: number) {
 		for (const row of state.rows) advanceRow(row, seconds);
 		if (!userIsScrolling()) state.scrolled += AUTO_SPEED * seconds;
 	}
-	drawGradientRows();
+	// Everything moves while sections open or colors return, and once more at the
+	// end, to draw where they come to rest. Otherwise only the gradient rows, and
+	// only if they have changed.
+	const moving = settling();
+	if (moving || state.settling) {
+		updateShifts();
+		drawAll();
+	} else if (seconds > 0 || state.scrolled !== state.drawnScrolled) {
+		drawGradientRows();
+	}
+	state.settling = moving;
+	state.drawnScrolled = state.scrolled;
 	updateSound();
 }
 
@@ -238,12 +244,13 @@ function setPointer(x: number | null, y: number | null) {
 function moveCross(event: MouseEvent) {
 	view.crossH.style.transform = `translateY(${event.clientY}px)`;
 	view.crossV.style.transform = `translateX(${event.clientX}px)`;
-	view.crossV.style.visibility = "visible";
+	view.crossV.toggleAttribute("data-visible", true);
 	showHorizontalLine(event.clientY);
 }
 
 function hideCross() {
-	view.crossH.style.visibility = view.crossV.style.visibility = "hidden";
+	view.crossH.toggleAttribute("data-visible", false);
+	view.crossV.toggleAttribute("data-visible", false);
 }
 
 // Scrolling moves all rows in the same direction, each at its own pace
@@ -322,15 +329,9 @@ function listen() {
 	});
 
 	window.addEventListener("resize", resize);
-	reducedMotion.addEventListener("change", restartAnimation);
 
 	window.addEventListener("pointerup", resumeSound);
 	window.addEventListener("keydown", resumeSound);
-
-	// Returning with the back button can show a page as it was left
-	window.addEventListener("pageshow", (event) => {
-		if (event.persisted) setSound(soundChosen());
-	});
 }
 
 // --- Start ------------------------------------------------------------------
@@ -347,23 +348,13 @@ function createRows() {
 
 function loadFonts() {
 	const styles = getComputedStyle(document.documentElement);
-	const family = (name: string, fallback: string) =>
-		styles.getPropertyValue(name).trim() || fallback;
-	state.fonts = {
-		body: family("--font-display", "sans-serif"),
-		mono: family("--font-mono", "monospace"),
-	};
-
-	// Letters from which the vertical centering is derived
-	const sample = [studio.title, exhibition.dates, exhibition.title].join("");
-	// A font that fails to load leaves its fallback, which is measured instead
-	void Promise.allSettled(
-		[bodyFont(100), monoFont(100)].map((font) => document.fonts.load(font)),
-	).then(() => {
-		state.metrics = {
-			body: measureFont(bodyFont, sample),
-			mono: measureFont(monoFont, sample),
-		};
+	const family = (name: string) => styles.getPropertyValue(name).trim();
+	const fonts = [`600 1em ${family("--font-display")}`, `400 1em ${family("--font-mono")}`];
+	// The texts are shown once their fonts have loaded, so that they do not change
+	// size in front of the visitor. A font that fails to load leaves its fallback,
+	// which the sizes in globals.css (fitted to Geist Mono) fit only roughly.
+	void Promise.allSettled(fonts.map((font) => document.fonts.load(font))).then(() => {
+		state.fontsLoaded = true;
 		updateLayout();
 	});
 }
@@ -388,7 +379,7 @@ function start() {
 	attachTextLayer(root, { activateRow, closeSections, toggleSound });
 	syncPanels();
 	listen();
-	Sound.onChange = drawAll; // the sound text changes with it
+	Sound.onChange = showSoundLabel;
 	resize();
 	loadFonts();
 	requestAnimationFrame(evolve);

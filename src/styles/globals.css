@@ -21,27 +21,20 @@
 		text-rendering: optimizeLegibility;
 		-webkit-text-size-adjust: 100%;
 	}
-	img,
-	picture,
-	video,
-	canvas,
-	svg {
+	canvas {
 		display: block;
-		max-width: 100%;
 	}
-	input,
-	button,
-	textarea,
-	select {
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
 		font: inherit;
+		text-align: start;
 	}
 	p,
 	h1,
-	h2,
-	h3,
-	h4,
-	h5,
-	h6 {
+	h2 {
 		overflow-wrap: break-word;
 	}
 }
@@ -51,7 +44,6 @@
 		--blue: #0000ff;
 		--white: #ffffff;
 		--cross-width: 2px;
-		color-scheme: light;
 	}
 	html,
 	body {
@@ -75,46 +67,43 @@
 	}
 }
 
-/* Without JavaScript: the content as a plain, readable page */
+/* Without JavaScript (or with forced colors): the content as a plain, readable page.
+   Selectors are written out instead of nested, so that older browsers also get it. */
 @layer page {
-	.stage {
+	:root:not(.js) .stage {
 		display: none;
 	}
 
-	.content {
+	:root:not(.js) .content {
 		display: grid;
 		gap: 2rem;
 		max-width: 42rem;
 		padding: 1.5rem;
 	}
 
-	.content__heading {
+	:root:not(.js) .content__heading {
 		font-size: 2rem;
 		line-height: 1.1;
 	}
 
-	.item {
+	:root:not(.js) .item {
 		display: grid;
 		gap: 0.75rem;
 	}
 
-	.item__heading {
+	:root:not(.js) .item__heading {
 		font-size: 1.25rem;
 		line-height: 1.2;
 	}
 
-	.toggle {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: inherit;
-		text-align: start;
-	}
-
-	.panel,
-	.panel__column {
+	:root:not(.js) .panel,
+	:root:not(.js) .panel__column {
 		display: grid;
 		gap: 0.75rem;
+	}
+
+	:root:not(.js) .legal {
+		justify-self: start;
 	}
 }
 
@@ -122,10 +111,58 @@
 @layer page {
 	:root {
 		/* Grid of the desktop format: 12 columns */
-		--grid-gutter: 40px; /* text-layer.ts reads it to fit the top row */
+		--grid-gutter: 40px;
 		--grid-margin: 4px; /* GRID_MARGIN in config.ts holds the same value */
 		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
-		/* --unit, sizes and shifts of the text are set by text-layer.ts */
+		/* Text of the information sections, in rem to follow the visitor's default font size */
+		--body-size: 0.975rem;
+		--line-units: 2.4; /* height of a line in the information section, in units */
+		--mono-advance: 0.6; /* width of a character of Geist Mono, in font sizes */
+		--top-bar-scale: 1.1; /* largest size of the desktop's top row, compared with the body text */
+		--phone-bar-size: 1rem; /* largest size of the phone's studio and sound rows */
+		--bar-tracking: 0.1; /* space after each letter of the top row, in font sizes */
+		--ticker-speed: 1; /* distance the running line moves per second, in font sizes */
+		--legal-gap: 1.4; /* space between the imprint and the privacy link, in font sizes */
+		--phone-bar-gap: 2; /* least space between the sound switch and those links on phones, in font sizes */
+		--focus-room: 3px; /* room for the focus outline around a top row's text, without moving it */
+		--section-padding: 2; /* space before the first and after the last line, in units */
+		/* --unit is set by text-layer.ts */
+	}
+
+	/* Size of the top row's texts: 1.1 times the body text, smaller where a text
+	   would not fit its columns. A character is as wide as --mono-advance plus the
+	   letter spacing. PageContent.astro gives the characters and the columns of each
+	   text (--*-chars, --*-cols). */
+	.js .content {
+		/* Lies over the canvas; clicks between the texts reach it */
+		position: fixed;
+		z-index: 1;
+		inset: 0;
+		pointer-events: none;
+
+		--char: calc(var(--mono-advance) + var(--bar-tracking));
+		--sound-width: calc(var(--sound-chars) * var(--char));
+		--studio-width: calc(var(--studio-chars) * var(--char));
+		--legal-width: calc(var(--legal-chars) * var(--char) + var(--legal-gaps) * var(--legal-gap));
+		/* n columns are n column widths and the n - 1 gutters between them */
+		--column-step: calc(var(--col-width) + var(--grid-gutter));
+		--bar-size: min(
+			var(--top-bar-scale) * var(--body-size),
+			(var(--sound-cols) * var(--column-step) - var(--grid-gutter)) / var(--sound-width),
+			(var(--studio-cols) * var(--column-step) - var(--grid-gutter)) / var(--studio-width),
+			(var(--legal-cols) * var(--column-step) - var(--grid-gutter)) / var(--legal-width)
+		);
+	}
+
+	/* On phones each text has a row of its own and the whole width. The sound switch
+	   shares its row with the legal links, at least two font sizes apart. */
+	.js[data-format="mobile"] .content {
+		--bar-size: min(
+			var(--phone-bar-size),
+			(100vw - 2 * var(--grid-margin)) / var(--studio-width),
+			(100vw - 2 * var(--grid-margin)) /
+				(var(--sound-width) + var(--phone-bar-gap) + var(--legal-width))
+		);
 	}
 
 	.js,
@@ -137,19 +174,15 @@
 	}
 
 	.js .stage {
-		display: block;
 		position: fixed;
 		inset: 0;
 	}
 
 	.stage__canvas {
 		width: 100vw;
-		height: 100vh;
 		height: 100dvh; /* what a phone shows between the browser's bars */
 		touch-action: pinch-zoom; /* dragging scrolls the rows; zooming still works */
 		-webkit-tap-highlight-color: transparent;
-		/* The script measures text with this canvas, which must not rescale fonts */
-		font-size-adjust: none;
 	}
 
 	/* Cross cursor */
@@ -161,6 +194,11 @@
 		background: var(--blue);
 		pointer-events: none;
 		visibility: hidden;
+	}
+
+	/* Shown while a mouse or pen is on the page; the horizontal line not over text rows */
+	.stage__cross[data-visible] {
+		visibility: visible;
 	}
 
 	.stage__cross--h {
@@ -189,17 +227,6 @@
 
 	/* --- Text on the rows --- */
 
-	.js .content {
-		display: block;
-		position: fixed;
-		z-index: 1;
-		inset: 0;
-		max-width: none;
-		padding: 0;
-		/* Clicks between the texts reach the canvas */
-		pointer-events: none;
-	}
-
 	.js .content__heading {
 		position: absolute;
 		width: 1px;
@@ -209,44 +236,51 @@
 		white-space: nowrap;
 	}
 
-	.js .item__heading {
-		font-size: inherit;
-		line-height: inherit;
-	}
-
 	/* Hidden until the fonts have loaded and the rows are laid out */
-	.js .content:not([data-ready]) :is(.row-text, .panel) {
+	.js .content:not([data-ready]) .row-text {
 		visibility: hidden;
 	}
 
-	/* White on the blue of the text row; blue while the row is highlighted. The
-	   row's script sets top, height and line-height. */
+	/* Every text on a text row: white on its blue; blue while the row is
+	   highlighted. The row's script sets top and height; the button (or the flex
+	   container of the legal links) centers the line in it. */
 	.js .row-text {
 		position: fixed;
 		top: 0;
-		left: calc(
-			var(--grid-margin) + (var(--grid-col, 1) - 1) * (var(--col-width) + var(--grid-gutter))
-		);
-		/* Room for the focus outline, without moving the text */
-		margin: 0 0 0 -3px;
-		padding: 0 3px;
-		border: 0;
-		background: none;
 		color: var(--white);
 		font-family: var(--font-mono);
-		font-size: var(--bar-size);
 		font-weight: 400;
+		line-height: 1;
 		font-size-adjust: none;
-		letter-spacing: 0.1em; /* BAR_TRACKING in config.ts holds the same value */
 		white-space: nowrap;
-		translate: 0 var(--bar-shift);
 		pointer-events: auto;
 		touch-action: pinch-zoom;
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.js[data-format="mobile"] .row-text {
-		left: var(--grid-margin);
+	/* The texts of the top rows: on the grid, sized to fit their columns */
+	.js .bar-text {
+		left: var(
+			--bar-left,
+			calc(var(--grid-margin) + (var(--grid-col) - 1) * (var(--col-width) + var(--grid-gutter)))
+		);
+		margin-left: calc(-1 * var(--focus-room));
+		padding: 0 var(--focus-room);
+		font-size: var(--bar-size);
+		letter-spacing: calc(var(--bar-tracking) * 1em);
+	}
+
+	/* On phones they start at the left margin */
+	.js[data-format="mobile"] .bar-text {
+		--bar-left: var(--grid-margin);
+	}
+
+	/* The capitals sit centered in their row: each line is trimmed to the height of
+	   the capitals, which the button or flex container centers. Without text-box,
+	   Geist Mono's own line metrics center them to within 0.005 font sizes. */
+	.js :is(.bar-text, .ticker__item, .legal a),
+	.js .ticker__track::after {
+		text-box: trim-both cap alphabetic;
 	}
 
 	.js .row-text[data-highlighted] {
@@ -264,39 +298,60 @@
 
 	/* --- The running line of the middle row --- */
 
-	.js .row-text.ticker {
+	.js .ticker {
 		left: 0;
 		width: 100%;
-		margin: 0;
-		padding: 0;
 		overflow-x: clip;
-		font-size: var(--ticker-size);
-		letter-spacing: normal;
-		translate: 0 var(--ticker-shift);
+		/* Follows the screen width: "Fork the Future" spans about half of it. Its
+		   letters are 8.84 font sizes wide in Geist Mono: 0.5 / 8.84 = 5.66vw. */
+		font-size: 5.66vw;
+	}
+
+	/* ...relatively larger on a narrow screen: about 80% (0.8 / 8.84 = 9.05vw) */
+	.js[data-format="mobile"] .ticker {
+		font-size: 9.05vw;
 	}
 
 	.js .ticker:focus-visible {
 		outline-offset: calc(-1 * var(--cross-width));
 	}
 
+	/* The line with some space above and below: the letters of Geist Mono reach
+	   0.89 font sizes from the top of the capitals to the bottom of the "g", plus
+	   0.15 above and below. Its height is the height of the middle row, which the
+	   script reads to lay out the rows. */
 	.js .ticker__track {
 		display: flex;
+		align-items: center;
 		width: max-content;
+		height: 1.19em;
 		margin-left: var(--grid-margin);
 	}
 
+	/* One round takes as long as the line, at its speed in font sizes per second.
+	   Both grow with the font size, so the duration is the same at every size. */
 	.js .content[data-ready] .ticker__track {
-		animation: ticker var(--ticker-duration, 40s) linear infinite;
+		animation: ticker linear infinite;
+		animation-duration: calc(var(--ticker-chars) * var(--mono-advance) * 1s / var(--ticker-speed));
 	}
 
 	.js .ticker__item {
 		white-space: pre;
 	}
 
-	/* The dot between the end of the line and its start */
+	/* The dot between the end of the line and its start, from PageContent.astro */
 	.js .ticker__item::after {
-		content: " · ";
-		content: " · " / "";
+		content: attr(data-separator);
+		content: attr(data-separator) / "";
+	}
+
+	/* A copy of the line and its dot follows it, so that it starts over without a
+	   gap. Generated from data-line, it is not read twice by assistive technology
+	   or search engines. */
+	.js .ticker__track::after {
+		content: attr(data-line);
+		content: attr(data-line) / "";
+		white-space: pre;
 	}
 
 	/* The track holds the line twice, so half of it is one round */
@@ -316,6 +371,7 @@
 
 	/* Lines on a grid of units, uncovered by text-layer.ts as a section opens */
 	.js .panel {
+		display: grid;
 		position: fixed;
 		top: 0;
 		right: var(--grid-margin);
@@ -323,7 +379,6 @@
 		grid-template-columns: repeat(12, minmax(0, 1fr));
 		column-gap: var(--grid-gutter);
 		align-items: start;
-		row-gap: 0;
 		padding-block: calc(var(--section-padding) * var(--unit));
 		font-size: var(--body-size);
 		line-height: calc(var(--line-units) * var(--unit));
@@ -342,9 +397,6 @@
 	.js .panel__column {
 		grid-row: 1;
 		grid-column: var(--grid-col) / calc(var(--grid-last) + 1);
-		display: block;
-		position: relative;
-		top: var(--body-shift);
 		pointer-events: auto;
 		-webkit-user-select: text;
 		user-select: text;
@@ -364,5 +416,29 @@
 	.js[data-format="mobile"] .panel__column {
 		grid-row: auto;
 		grid-column: 1;
+	}
+}
+
+/* --- Links to the imprint and privacy policy --- */
+@layer page {
+	.legal {
+		display: flex;
+		align-items: center;
+		gap: calc(var(--legal-gap) * 1em);
+	}
+
+	/* With JavaScript: on the sound switch's row, against the right margin */
+	.js .legal {
+		left: auto;
+		right: var(--grid-margin);
+		margin: 0 calc(-1 * var(--focus-room)) 0 0;
+	}
+
+	.js .legal a {
+		text-decoration: none;
+	}
+
+	.js .legal a:hover {
+		text-decoration: underline;
 	}
 }

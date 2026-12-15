@@ -24,9 +24,6 @@ jobs:
       - name: Install tools with mise
         uses: jdx/mise-action@v5
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v6
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
