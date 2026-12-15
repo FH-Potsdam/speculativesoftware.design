@@ -5,9 +5,10 @@ import { exhibition, site, studio } from "../data/site";
 import { exhibitionData } from "../lib/structured-data";
 import "../styles/globals.css";
 
-const { title, description, image } = site;
+const { title } = exhibition;
+const { description, image } = site;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const shareImage = image && new URL(image.path, Astro.site);
+const shareImage = new URL(image.path, Astro.site);
 // Inside a <script>, "</" must not end the element early
 const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<", "\\u003c");
 ---
@@ -22,10 +23,7 @@ const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
 		<meta name="author" content={studio.title} />
-		<meta
-			name="robots"
-			content={STAGING ? "noindex, nofollow" : "index, follow, max-image-preview:large"}
-		/>
+		<meta name="robots" content={STAGING ? "noindex, nofollow" : "max-image-preview:large"} />
 		<meta name="theme-color" content="#0000ff" />
 		<meta name="color-scheme" content="light" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -36,22 +34,16 @@ const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content={site.name} />
 		<meta property="og:locale" content="en_US" />
-		<meta property="og:title" content={exhibition.title} />
+		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />
-		<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
-		<meta name="twitter:title" content={exhibition.title} />
-		<meta name="twitter:description" content={description} />
-		{image && (
-			<>
-				<meta property="og:image" content={shareImage} />
-				<meta property="og:image:width" content={String(image.width)} />
-				<meta property="og:image:height" content={String(image.height)} />
-				<meta property="og:image:alt" content={image.alt} />
-				<meta name="twitter:image" content={shareImage} />
-				<meta name="twitter:image:alt" content={image.alt} />
-			</>
-		)}
+		<meta property="og:image" content={shareImage} />
+		<meta property="og:image:width" content={String(image.width)} />
+		<meta property="og:image:height" content={String(image.height)} />
+		<meta property="og:image:alt" content={image.alt} />
+		<!-- X reads title, description and image from the Open Graph tags -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:image:alt" content={image.alt} />
 		<script is:inline type="application/ld+json" set:html={structuredData} />
 		<Font cssVariable="--font-display" preload />
 		<Font cssVariable="--font-mono" preload />

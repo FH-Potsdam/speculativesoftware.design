@@ -4,7 +4,6 @@ import { defineConfig, envField, fontProviders } from "astro/config";
 // https://astro.build/config
 export default defineConfig({
 	site: "https://speculativesoftware.design/",
-	base: "/",
 	env: {
 		schema: {
 			// Build with STAGING=true to keep search engines from indexing the site

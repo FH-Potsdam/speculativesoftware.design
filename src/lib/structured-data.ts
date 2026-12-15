@@ -1,9 +1,9 @@
 // Facts about the exhibition in the schema.org vocabulary (JSON-LD), which
 // search engines and agents read without having to interpret the layout.
-import { exhibition, site as siteData, studio } from "../data/site";
+import { exhibition, site, studio } from "../data/site";
 import { plainText } from "./rich-text";
 
-export function exhibitionData(site: URL) {
+export function exhibitionData(siteUrl: URL) {
 	const { name, street, postalCode, city, country } = exhibition.venue;
 
 	return {
@@ -11,8 +11,8 @@ export function exhibitionData(site: URL) {
 		"@type": "ExhibitionEvent",
 		name: exhibition.title,
 		description: plainText(exhibition.description),
-		url: site.href,
-		image: siteData.image && new URL(siteData.image.path, site).href,
+		url: siteUrl.href,
+		image: new URL(site.image.path, siteUrl).href,
 		inLanguage: "en",
 		startDate: exhibition.startDate,
 		endDate: exhibition.endDate,

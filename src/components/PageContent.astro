@@ -40,8 +40,8 @@ const chars = (text: string) => [...text].length;
 const textLengths = {
 	"--studio-chars": chars(header.text),
 	"--sound-chars": Math.max(chars(sound.on), chars(sound.off)),
-	"--legal-chars": legal.reduce((sum, { text }) => sum + chars(text), 0),
-	"--legal-gaps": legal.length - 1,
+	"--legal-chars": legal.links.reduce((sum, { text }) => sum + chars(text), 0),
+	"--legal-gaps": legal.links.length - 1,
 	"--ticker-chars": chars(line + separator),
 	"--sound-cols": header.column - 1,
 	"--studio-cols": header.lastColumn - header.column + 1,
@@ -98,8 +98,8 @@ const textLengths = {
 		{sound.on}
 	</button>
 
-	<nav class="row-text bar-text legal" aria-label="Legal" data-sound-row>
-		{legal.map(({ text, href }) => (
+	<nav class="row-text bar-text legal" aria-label={legal.label} data-sound-row>
+		{legal.links.map(({ text, href }) => (
 			<Link href={href}>{text}</Link>
 		))}
 	</nav>

@@ -1,10 +1,9 @@
 // All texts and facts of the website. The page, its metadata, /llms.txt and
 // /sitemap.xml are built from this file.
 
-const title = "Fork the Future: Software as a Designed Medium";
-
 export const exhibition = {
-	title,
+	/** Also the title in the browser tab and in search results */
+	title: "Fork the Future: Software as a Designed Medium",
 	/** As shown in the middle row */
 	dates: "22.01.–31.01.2027",
 	/** The same days for machines (ISO 8601) */
@@ -36,30 +35,26 @@ export const soundSwitch = {
 };
 
 /** Links to the university's imprint and privacy policy, in the top row */
-export const legalLinks = [
-	{ text: "Imprint", href: "https://www.fh-potsdam.de/impressum" },
-	{ text: "Privacy", href: "https://www.fh-potsdam.de/datenschutz" },
-];
+export const legalLinks = {
+	/** Name of the group of links for assistive technology */
+	label: "Legal",
+	links: [
+		{ text: "Imprint", href: "https://www.fh-potsdam.de/impressum" },
+		{ text: "Privacy", href: "https://www.fh-potsdam.de/datenschutz" },
+	],
+};
 
-/** The preview image of a shared link */
-interface ShareImage {
-	/** Path of a file in public/, such as "/og-image.png" */
-	path: string;
-	width: number;
-	height: number;
-	alt: string;
-}
+const name = "Fork the Future";
+const { dates, venue } = exhibition;
 
 export const site = {
-	/** Browser tab and search results */
-	title,
-	name: "Fork the Future",
-	description:
-		"Exhibition “Fork the Future: Software as a Designed Medium” explores software as the dominant medium of our time. Open 22.01.–31.01.2027 at Galerie erstererster, Berlin.",
+	name,
+	description: `Exhibition “${exhibition.title}” explores software as the dominant medium of our time. Open ${dates} at Galerie ${venue.name}, ${venue.city}.`,
+	/** The preview image of a shared link, drawn by src/pages/og-image.png.ts */
 	image: {
 		path: "/og-image.png",
 		width: 1200,
 		height: 630,
-		alt: "Exhibition “Fork the Future: Software as a Designed Medium” explores software as the dominant medium of our time. Open 22.01.–31.01.2027 at Galerie erstererster, Berlin.",
-	} as ShareImage | undefined,
+		alt: `“${name}”, “${studio.title}” and “${dates}” in white on blue bands over a gradient from white to blue to white`,
+	},
 };
