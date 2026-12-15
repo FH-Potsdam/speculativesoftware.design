@@ -46,10 +46,7 @@ export const LEGAL_GAP = 1.4; // space between the imprint and the privacy link,
 export const PHONE_BAR_GAP = 2; // least space between the sound switch and those links on phones, in font sizes
 
 // The middle row: the dates and the title as one running line
-export const TICKER_SAMPLE = "Fork the Future";
-export const TICKER_SCALE = 0.5; // font size, compared with the sample running from margin to margin
-export const PHONE_TICKER_SCALE = 0.8; // ...relatively larger on a narrow screen
-export const TICKER_PADDING = 0.15; // space above and below the line, in font sizes
+// Its font size and height are set in globals.css (.ticker, .ticker__track)
 export const TICKER_SPEED = 1; // distance it moves per second, in font sizes
 
 export const DRAG_THRESHOLD = 4; // pointer travel in pixels from which a press counts as a drag

@@ -122,11 +122,7 @@ export function applyTypography() {
 	const style = document.documentElement.style;
 	const set = (name: string, value: number) => style.setProperty(name, `${value}px`);
 	set("--unit", unitPixels());
-	set("--body-shift", typography.bodyShift);
 	set("--bar-size", typography.barSize);
-	set("--bar-shift", typography.barShift);
-	set("--ticker-size", typography.tickerSize);
-	set("--ticker-shift", typography.tickerShift);
 	root?.toggleAttribute("data-ready", true);
 
 	// The line moves its own size in font sizes per second. Its width grows with
@@ -134,10 +130,14 @@ export function applyTypography() {
 	// set only once: a new one would make the running line jump.
 	const { track, item } = ticker ?? {};
 	if (track && item && !track.style.getPropertyValue("--ticker-duration")) {
-		const seconds = item.offsetWidth / typography.tickerSize / TICKER_SPEED;
+		const size = parseFloat(getComputedStyle(track).fontSize);
+		const seconds = item.offsetWidth / size / TICKER_SPEED;
 		track.style.setProperty("--ticker-duration", `${seconds}s`);
 	}
 }
+
+/** Height of the running line with its space above and below, as CSS sets it, in CSS pixels */
+export const tickerHeight = () => ticker?.track.getBoundingClientRect().height ?? 0;
 
 /** Width that each text of the desktop's top row has, in CSS pixels, from the grid in CSS */
 export function barRoom() {

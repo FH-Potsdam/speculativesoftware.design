@@ -2,7 +2,6 @@
 // can be scrolled sideways, sound under the cursor or finger, and open
 // information sections from their text rows.
 
-import { exhibition, studio } from "../../data/site";
 import {
 	AUTO_PAUSE,
 	AUTO_SPEED,
@@ -22,7 +21,6 @@ import {
 	createTypography,
 	isOpening,
 	isTextRow,
-	measureFont,
 	monoFont,
 	openAmount,
 	pickUnitCount,
@@ -49,6 +47,7 @@ import {
 	applyTypography,
 	attachTextLayer,
 	barRoom,
+	tickerHeight,
 	measureSections,
 	syncPanels,
 } from "./text-layer";
@@ -175,8 +174,8 @@ function bodyPixels() {
 
 // Recalculates the type, rows and sections and redraws everything
 function updateLayout() {
-	if (state.metrics) {
-		createTypography(remPixels(), bodyPixels(), barRoom());
+	if (state.fontsLoaded) {
+		createTypography(remPixels(), bodyPixels(), barRoom(), tickerHeight());
 		setUnitCount(state.unitCount); // the middle row follows the size of its text
 		applyTypography();
 		measureSections();
@@ -362,16 +361,11 @@ function loadFonts() {
 		mono: family("--font-mono", "monospace"),
 	};
 
-	// Letters from which the vertical centering is derived
-	const sample = [studio.title, exhibition.dates, exhibition.title].join("");
 	// A font that fails to load leaves its fallback, which is measured instead
 	void Promise.allSettled(
 		[bodyFont(100), monoFont(100)].map((font) => document.fonts.load(font)),
 	).then(() => {
-		state.metrics = {
-			body: measureFont(bodyFont, sample),
-			mono: measureFont(monoFont, sample),
-		};
+		state.fontsLoaded = true;
 		updateLayout();
 	});
 }

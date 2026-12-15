@@ -130,7 +130,7 @@
 		--body-size: 0.975rem;
 		--line-units: 2.4; /* height of a line in the information section, in units */
 		--section-padding: 2; /* space before the first and after the last line, in units */
-		/* --unit, the other sizes and the shifts of the text are set by text-layer.ts */
+		/* --unit and the other sizes of the text are set by text-layer.ts */
 	}
 
 	.js,
@@ -249,7 +249,6 @@
 		font-size-adjust: none;
 		letter-spacing: 0.1em; /* BAR_TRACKING in config.ts holds the same value */
 		white-space: nowrap;
-		translate: 0 var(--bar-shift);
 		pointer-events: auto;
 		touch-action: pinch-zoom;
 		-webkit-tap-highlight-color: transparent;
@@ -257,6 +256,13 @@
 
 	.js[data-format="mobile"] .row-text {
 		left: var(--grid-margin);
+	}
+
+	/* The capitals sit centered in their row: each line is trimmed to the height of
+	   the capitals, which the button or flex container centers. Without text-box,
+	   Geist Mono's own line metrics center them to within 0.005 font sizes. */
+	.js :is(.row-text, .ticker__item, .legal a) {
+		text-box: trim-both cap alphabetic;
 	}
 
 	.js .row-text[data-highlighted] {
@@ -280,18 +286,27 @@
 		margin: 0;
 		padding: 0;
 		overflow-x: clip;
-		font-size: var(--ticker-size);
+		/* Follows the screen width: "Fork the Future" spans about half of it */
+		font-size: 5.66vw;
 		letter-spacing: normal;
-		translate: 0 var(--ticker-shift);
+	}
+
+	/* ...relatively larger on a narrow screen: about 80% */
+	.js[data-format="mobile"] .ticker {
+		font-size: 9.05vw;
 	}
 
 	.js .ticker:focus-visible {
 		outline-offset: calc(-1 * var(--cross-width));
 	}
 
+	/* The line with some space above and below. Its height is the height of the
+	   middle row, which the script reads to lay out the rows. */
 	.js .ticker__track {
 		display: flex;
+		align-items: center;
 		width: max-content;
+		height: 1.19em;
 		margin-left: var(--grid-margin);
 	}
 
@@ -354,7 +369,6 @@
 		grid-column: var(--grid-col) / calc(var(--grid-last) + 1);
 		display: block;
 		position: relative;
-		top: var(--body-shift);
 		pointer-events: auto;
 		-webkit-user-select: text;
 		user-select: text;
@@ -381,6 +395,7 @@
 @layer page {
 	.legal {
 		display: flex;
+		align-items: center;
 		gap: 1.4em; /* LEGAL_GAP in config.ts holds the same value */
 		justify-self: start;
 	}

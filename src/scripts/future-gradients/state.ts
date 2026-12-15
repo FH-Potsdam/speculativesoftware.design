@@ -39,21 +39,11 @@ export interface Section {
 	toggledAt: number; // ...and when that was
 }
 
-/** Heights of the letters, per pixel of font size */
-export interface FontMetrics {
-	ascent: number; // extent above and below the baseline, used for centering
-	descent: number;
-}
-
 /** Type for the current window size, in CSS pixels */
 export interface Typography {
 	bodySize: number;
-	bodyShift: number; // moves HTML text to where its letters sit centered
 	barSize: number;
-	barShift: number;
-	tickerSize: number;
-	tickerShift: number;
-	tickerHeight: number;
+	tickerHeight: number; // as CSS sets it
 }
 
 export const view = {} as {
@@ -76,7 +66,7 @@ export const state = {
 	scrolled: 0, // total distance scrolled, in screen widths, without limit in either direction
 
 	fonts: { body: "sans-serif", mono: "monospace" },
-	metrics: null as { body: FontMetrics; mono: FontMetrics } | null, // empty until the fonts have loaded
+	fontsLoaded: false, // texts are measured only once the fonts have loaded
 	typography: null as Typography | null,
 
 	// Position of a mouse, pen or touching finger, or null while there is none

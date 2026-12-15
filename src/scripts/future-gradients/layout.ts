@@ -12,12 +12,8 @@ import {
 	LEGAL_GAP,
 	PHONE_BAR_GAP,
 	PHONE_BAR_SIZE,
-	PHONE_TICKER_SCALE,
 	PREFERRED_ROWS,
 	TEXT_ROW_UNITS,
-	TICKER_PADDING,
-	TICKER_SAMPLE,
-	TICKER_SCALE,
 	TOP_BAR_SCALE,
 	TOP_ROW_UNITS,
 } from "./config";
@@ -26,7 +22,6 @@ import {
 	secondsSince,
 	state,
 	view,
-	type FontMetrics,
 	type Section,
 	type Slot,
 	type TextRow,
@@ -264,50 +259,22 @@ export function updateShifts() {
 export const bodyFont = (size: number) => `600 ${size}px ${state.fonts.body}`;
 export const monoFont = (size: number) => `400 ${size}px ${state.fonts.mono}`;
 
-export function measureFont(font: (size: number) => string, sample: string): FontMetrics {
-	const { ctx } = view;
-	ctx.font = font(100);
-	const box = ctx.measureText(sample);
-	return {
-		ascent: box.actualBoundingBoxAscent / 100,
-		descent: box.actualBoundingBoxDescent / 100,
-	};
-}
-
-// The distance that moves HTML text to where its letters sit centered in its
-// row. HTML centers text by the font's line metrics, not by the letters.
-function textShift(font: (size: number) => string, metrics: FontMetrics, size: number) {
-	const { ctx } = view;
-	ctx.font = font(size);
-	const box = ctx.measureText("x");
-	const letters = (metrics.ascent - metrics.descent) * size;
-	const line = box.fontBoundingBoxAscent - box.fontBoundingBoxDescent;
-	return (letters - line) / 2;
-}
-
 // Font sizes for the current window size. barRoom is the width that each text of
 // the desktop's top row has, in CSS pixels.
 export function createTypography(
 	remPixels: number,
 	bodySize: number,
 	barRoom: { sound: number; studio: number; legal: number },
+	tickerHeight: number,
 ) {
 	const { canvas, ctx } = view;
-	const { metrics, isMobile } = state;
-	if (!metrics) return;
+	const { fontsLoaded, isMobile } = state;
+	if (!fontsLoaded) return;
 	const width = canvas.clientWidth - 2 * GRID_MARGIN;
-
-	// The running line follows the width of the screen
-	ctx.font = monoFont(100);
-	const box = ctx.measureText(TICKER_SAMPLE);
-	const inkPerPixel = (box.actualBoundingBoxLeft + box.actualBoundingBoxRight) / 100;
-	const scale = isMobile ? PHONE_TICKER_SCALE : TICKER_SCALE;
-	const tickerSize = (scale * width) / inkPerPixel;
-	const tickerHeight =
-		(metrics.mono.ascent + metrics.mono.descent + 2 * TICKER_PADDING) * tickerSize;
 
 	// The texts of the top rows shrink where they would not fit. Their width per
 	// pixel of font size, with the space after each letter:
+	ctx.font = monoFont(100);
 	const widthPerPixel = (text: string) =>
 		ctx.measureText(text).width / 100 + BAR_TRACKING * text.length;
 	// The legal links side by side, with the gap between them
@@ -332,11 +299,7 @@ export function createTypography(
 
 	state.typography = {
 		bodySize,
-		bodyShift: textShift(bodyFont, metrics.body, bodySize),
 		barSize,
-		barShift: textShift(monoFont, metrics.mono, barSize),
-		tickerSize,
-		tickerShift: textShift(monoFont, metrics.mono, tickerSize),
 		tickerHeight,
 	};
 }
