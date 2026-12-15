@@ -366,3 +366,28 @@
 		grid-column: 1;
 	}
 }
+
+/* --- Links to the imprint and privacy policy --- */
+@layer page {
+	.legal {
+		display: flex;
+		gap: 1.4em; /* LEGAL_GAP in config.ts holds the same value */
+		justify-self: start;
+	}
+
+	/* With JavaScript: on the sound switch's row, against the right margin */
+	.js .legal,
+	.js[data-format="mobile"] .legal {
+		left: auto;
+		right: var(--grid-margin);
+		margin: 0 -3px 0 0;
+	}
+
+	.js .legal a {
+		text-decoration: none;
+	}
+
+	.js .legal a:hover {
+		text-decoration: underline;
+	}
+}

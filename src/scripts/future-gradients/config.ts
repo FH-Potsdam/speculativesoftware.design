@@ -44,6 +44,8 @@ export const BODY_SIZE = 0.975; // text of the information sections (15.6px)
 export const TOP_BAR_SCALE = 1.1; // the desktop's top row, compared with the body text
 export const BAR_TRACKING = 0.1; // space after each letter of the top row, in font sizes
 export const PHONE_BAR_SIZE = 1; // largest size of the phone's studio and sound rows
+export const LEGAL_GAP = 1.4; // space between the imprint and the privacy link, in font sizes (.legal's gap in CSS holds the same value)
+export const PHONE_BAR_GAP = 2; // least space between the sound switch and those links on phones, in font sizes
 
 // The middle row: the dates and the title as one running line
 export const TICKER_SAMPLE = "Fork the Future";

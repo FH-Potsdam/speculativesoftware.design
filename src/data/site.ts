@@ -35,6 +35,12 @@ export const soundSwitch = {
 	off: "Turn Noise Off",
 };
 
+/** Links to the university's imprint and privacy policy, in the top row */
+export const legalLinks = [
+	{ text: "Imprint", href: "https://www.fh-potsdam.de/impressum" },
+	{ text: "Privacy", href: "https://www.fh-potsdam.de/datenschutz" },
+];
+
 /** The preview image of a shared link */
 interface ShareImage {
 	/** Path of a file in public/, such as "/og-image.png" */

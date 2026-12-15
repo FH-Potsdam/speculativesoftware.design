@@ -29,6 +29,8 @@ interface TextActions {
 
 let root: HTMLElement | null = null;
 let soundButton: HTMLButtonElement | null = null;
+// The links to the imprint and privacy policy, on the same row as the sound switch
+let legalLinks: HTMLElement | null = null;
 let ticker: { track: HTMLElement; item: HTMLElement } | null = null;
 // The buttons and sections of the text rows, found once, by row name
 const toggles = new Map<string, HTMLElement>();
@@ -47,6 +49,9 @@ const isKeyboardFocused = (element: Element | null) =>
 /** Index of the text row with a keyboard-focused element, or -1 */
 export function focusedRow() {
 	if (isKeyboardFocused(soundButton)) return soundRow();
+	if (legalLinks?.contains(document.activeElement) && isKeyboardFocused(document.activeElement)) {
+		return soundRow();
+	}
 	const element = document.activeElement as HTMLElement | null;
 	if (!element?.dataset.row || !isKeyboardFocused(element)) return -1;
 	return rowOfToggle(element);
@@ -58,12 +63,16 @@ export function highlightRow(i: number, on: boolean) {
 		if (row.index !== i) continue;
 		toggle(row.name)?.toggleAttribute("data-highlighted", on);
 	}
-	if (i === soundRow()) soundButton?.toggleAttribute("data-highlighted", on);
+	if (i === soundRow()) {
+		soundButton?.toggleAttribute("data-highlighted", on);
+		legalLinks?.toggleAttribute("data-highlighted", on);
+	}
 }
 
 export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 	root = element;
 	soundButton = root.querySelector<HTMLButtonElement>("[data-sound]");
+	legalLinks = root.querySelector<HTMLElement>("[data-legal]");
 	for (const button of root.querySelectorAll<HTMLElement>("[data-row]")) {
 		const name = button.dataset.row!;
 		toggles.set(name, button);
@@ -85,6 +94,11 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 		const target = event.target as Element;
 		if (target.closest("[data-sound]")) {
 			actions.toggleSound();
+			return;
+		}
+		// The end of a drag that started on a link does not follow it
+		if (target.closest("[data-legal] a")) {
+			if (event.detail !== 0 && state.dragged) event.preventDefault();
 			return;
 		}
 		const button = target.closest<HTMLElement>("[data-toggle]");
@@ -132,13 +146,18 @@ export function applyTypography() {
 export function barRoom() {
 	const header = toggle("header");
 	const width = view.canvas.clientWidth;
-	if (!header) return { sound: width, studio: width };
+	if (!header) return { sound: width, studio: width, legal: width };
 	const styles = getComputedStyle(header);
 	const studioLeft = parseFloat(styles.left);
 	const gutter = parseFloat(styles.getPropertyValue("--grid-gutter")) || 0;
+	const column = (width - 2 * GRID_MARGIN - 11 * gutter) / 12; // --col-width in CSS
 	// The sound switch, in the first column, ends a gutter before the studio's
-	// title, which ends at the right margin
-	return { sound: studioLeft - GRID_MARGIN - gutter, studio: width - GRID_MARGIN - studioLeft };
+	// title. The title has six columns; the legal links the last three.
+	return {
+		sound: studioLeft - GRID_MARGIN - gutter,
+		studio: 6 * column + 5 * gutter,
+		legal: 3 * column + 2 * gutter,
+	};
 }
 
 // The height of each section, in units, from the laid out HTML of its texts. A
@@ -221,4 +240,5 @@ export function placeText() {
 		if (soundButton.textContent !== label) soundButton.textContent = label;
 		placeOnRow(soundButton, soundRow(), scale);
 	}
+	if (legalLinks) placeOnRow(legalLinks, soundRow(), scale);
 }

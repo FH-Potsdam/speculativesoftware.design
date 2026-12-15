@@ -1,4 +1,4 @@
-import { soundSwitch, studio } from "../../data/site";
+import { legalLinks, soundSwitch, studio } from "../../data/site";
 import {
 	BAR_ROWS_BELOW,
 	BAR_TRACKING,
@@ -10,6 +10,8 @@ import {
 	MIN_UNIT_REM,
 	MIN_UNITS,
 	OPEN_DURATION,
+	LEGAL_GAP,
+	PHONE_BAR_GAP,
 	PHONE_BAR_SIZE,
 	PHONE_TICKER_SCALE,
 	PREFERRED_ROWS,
@@ -286,7 +288,10 @@ function textShift(font: (size: number) => string, metrics: FontMetrics, size: n
 
 // Font sizes for the current window size. barRoom is the width that each text of
 // the desktop's top row has, in CSS pixels.
-export function createTypography(remPixels: number, barRoom: { sound: number; studio: number }) {
+export function createTypography(
+	remPixels: number,
+	barRoom: { sound: number; studio: number; legal: number },
+) {
 	const { canvas, ctx } = view;
 	const { metrics, isMobile } = state;
 	if (!metrics) return;
@@ -305,17 +310,24 @@ export function createTypography(remPixels: number, barRoom: { sound: number; st
 	// pixel of font size, with the space after each letter:
 	const widthPerPixel = (text: string) =>
 		ctx.measureText(text).width / 100 + BAR_TRACKING * text.length;
+	// The legal links side by side, with the gap between them
+	const legalWidth =
+		legalLinks.reduce((sum, { text }) => sum + widthPerPixel(text), 0) +
+		LEGAL_GAP * (legalLinks.length - 1);
 	const bodySize = BODY_SIZE * remPixels;
 	let barSize: number;
 	if (isMobile) {
-		// Each text has a row of its own and the whole width
-		const longest = Math.max(widthPerPixel(studio.title), widthPerPixel(soundSwitch.off));
+		// Each text has a row of its own and the whole width. The sound switch shares
+		// its row with the legal links, a few letters apart.
+		const soundRow = widthPerPixel(soundSwitch.off) + PHONE_BAR_GAP + legalWidth;
+		const longest = Math.max(widthPerPixel(studio.title), soundRow);
 		barSize = Math.min(PHONE_BAR_SIZE * remPixels, width / longest);
 	} else {
 		barSize = Math.min(
 			bodySize * TOP_BAR_SCALE,
 			barRoom.sound / widthPerPixel(soundSwitch.off),
 			barRoom.studio / widthPerPixel(studio.title),
+			barRoom.legal / legalWidth,
 		);
 	}
 

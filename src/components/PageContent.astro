@@ -5,6 +5,7 @@
 // text: readable by assistive technology and agents, zoomable, selectable and
 // translatable.
 import type { PageModel, PageText } from "../lib/page-model";
+import { legalLinks } from "../data/site";
 import { parseLinks } from "../lib/rich-text";
 
 interface Props {
@@ -89,4 +90,12 @@ const line = main.map(({ text }) => text).join(" · ");
 	<button class="row-text sound" type="button" data-sound hidden>
 		{sound}
 	</button>
+
+	<nav class="row-text legal" aria-label="Legal" data-legal>
+		{legalLinks.map(({ text, href }) => (
+			<a href={href} target="_blank" rel="noopener noreferrer">
+				{text}
+			</a>
+		))}
+	</nav>
 </main>
