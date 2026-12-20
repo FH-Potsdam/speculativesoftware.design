@@ -17,6 +17,8 @@ on:
       - main
       # Dependabot runs without the repository's secrets
       - "dependabot/**"
+  pull_request:
+    types: [opened, reopened]
   delete:
   workflow_dispatch:
 
@@ -24,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: preview-${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+  group: preview-${{ github.event_name == 'delete' && github.event.ref || github.head_ref || github.ref_name }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}
   cancel-in-progress: true
 
 env:
@@ -34,15 +36,27 @@ env:
 
 jobs:
   deploy:
-    if: github.event_name != 'delete' && github.ref_name != 'main'
+    if: >-
+      github.event_name != 'delete' &&
+      (github.head_ref || github.ref_name) != 'main' &&
+      !startsWith(github.head_ref || github.ref_name, 'dependabot/') &&
+      (github.event_name != 'pull_request' ||
+        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
     environment:
-      name: preview/${{ github.ref_name }}
+      name: preview/${{ github.head_ref || github.ref_name }}
       url: ${{ steps.deploy.outputs.url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Install tools with mise
         uses: jdx/mise-action@v5
@@ -57,7 +71,7 @@ jobs:
 
       - name: Name the site
         id: site
-        run: .github/scripts/preview-site-name.sh "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+        run: .github/scripts/preview-site-name.sh "$BRANCH" >> "$GITHUB_OUTPUT"
 
       - name: Create the site on the first push
         env:
@@ -87,7 +101,28 @@ jobs:
             exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Preview of \`$GITHUB_REF_NAME\`: $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview of \`$BRANCH\`: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
+            --json number,isCrossRepository --jq '.[] | select(.isCrossRepository == false) | .number')
+          body=$(printf '<!-- preview-deploy -->\nPreview: %s\n' "$PREVIEW_URL")
+          for pr in $prs; do
+            comment=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- preview-deploy -->"))) | .id' \
+              | tail -n 1)
+            if [ -n "$comment" ]; then
+              gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" \
+                -f body="$body" > /dev/null
+            else
+              gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
+                -f body="$body" > /dev/null
+            fi
+          done
 
   delete:
     if: github.event_name == 'delete' && github.event.ref_type == 'branch'
