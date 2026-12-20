@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-Website of the exhibition _Fork the Future: Software as a Designed Medium_: a
+Website of the exhibition _Fork the Future: Speculating with Software_: a
 single static page built with Astro and published to GitHub Pages. No framework
 components and no CSS framework, only Astro, TypeScript and plain CSS.
 

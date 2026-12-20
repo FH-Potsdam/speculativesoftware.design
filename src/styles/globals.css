@@ -102,7 +102,8 @@
 		gap: 0.75rem;
 	}
 
-	:root:not(.js) .legal {
+	:root:not(.js) .legal,
+	:root:not(.js) .ticker {
 		justify-self: start;
 	}
 }
@@ -116,23 +117,25 @@
 		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
 		/* Text of the information sections, in rem to follow the visitor's default font size */
 		--body-size: 0.975rem;
-		--line-units: 2.4; /* height of a line in the information section, in units */
+		--line-units: 2.04; /* height of a line in the information section, in units */
+		--phone-line-units: 2.244; /* the same on phones: 10% more */
 		--mono-advance: 0.6; /* width of a character of Geist Mono, in font sizes */
-		--top-bar-scale: 1.1; /* largest size of the desktop's top row, compared with the body text */
-		--phone-bar-size: 1rem; /* largest size of the phone's studio and sound rows */
-		--bar-tracking: 0.1; /* space after each letter of the top row, in font sizes */
-		--ticker-speed: 1; /* distance the running line moves per second, in font sizes */
-		--legal-gap: 1.4; /* space between the imprint and the privacy link, in font sizes */
-		--phone-bar-gap: 2; /* least space between the sound switch and those links on phones, in font sizes */
+		--display-advance: 0.56; /* average width of a character of BDO Grotesk, in font sizes */
+		--small-ticker-scale: 1; /* size of the dates and the subtitle on the desktop, compared with the menu bars' text */
+		--ticker-speed: 1; /* distance all running lines move per second, in sizes of the title's font */
+		--phone-ticker-speed: 1.2; /* the same on phones: 20% faster */
+		/* How fast each running line goes compared with that speed */
+		--date-speed: 0.8075;
+		--title-speed: 1.265;
+		--subtitle-speed: 1;
 		--focus-room: 3px; /* room for the focus outline around a top row's text, without moving it */
 		--section-padding: 2; /* space before the first and after the last line, in units */
 		/* --unit is set by text-layer.ts */
 	}
 
-	/* Size of the top row's texts: 1.1 times the body text, smaller where a text
-	   would not fit its columns. A character is as wide as --mono-advance plus the
-	   letter spacing. PageContent.astro gives the characters and the columns of each
-	   text (--*-chars, --*-cols). */
+	/* The texts of the menu bars have the size of the body text, smaller where the
+	   studio's title would not fit its columns. PageContent.astro gives its
+	   characters (--studio-chars) and its columns (--studio-cols). */
 	.js .content {
 		/* Lies over the canvas; clicks between the texts reach it */
 		position: fixed;
@@ -140,29 +143,26 @@
 		inset: 0;
 		pointer-events: none;
 
-		--char: calc(var(--mono-advance) + var(--bar-tracking));
-		--sound-width: calc(var(--sound-chars) * var(--char));
-		--studio-width: calc(var(--studio-chars) * var(--char));
-		--legal-width: calc(var(--legal-chars) * var(--char) + var(--legal-gaps) * var(--legal-gap));
 		/* n columns are n column widths and the n - 1 gutters between them */
 		--column-step: calc(var(--col-width) + var(--grid-gutter));
 		--bar-size: min(
-			var(--top-bar-scale) * var(--body-size),
-			(var(--sound-cols) * var(--column-step) - var(--grid-gutter)) / var(--sound-width),
-			(var(--studio-cols) * var(--column-step) - var(--grid-gutter)) / var(--studio-width),
-			(var(--legal-cols) * var(--column-step) - var(--grid-gutter)) / var(--legal-width)
+			var(--body-size),
+			(var(--studio-cols) * var(--column-step) - var(--grid-gutter)) /
+				(var(--studio-chars) * var(--display-advance))
 		);
+		--small-ticker-size: calc(var(--bar-size) * var(--small-ticker-scale));
 	}
 
-	/* On phones each text has a row of its own and the whole width. The sound switch
-	   shares its row with the legal links, at least two font sizes apart. */
+	/* On phones each text has a row of its own and the whole width. The running
+	   lines go faster, and the dates and the subtitle are as large as the menu bars. */
 	.js[data-format="mobile"] .content {
 		--bar-size: min(
-			var(--phone-bar-size),
-			(100vw - 2 * var(--grid-margin)) / var(--studio-width),
-			(100vw - 2 * var(--grid-margin)) /
-				(var(--sound-width) + var(--phone-bar-gap) + var(--legal-width))
+			var(--body-size),
+			(100vw - 2 * var(--grid-margin)) / (var(--studio-chars) * var(--display-advance))
 		);
+		--small-ticker-size: var(--bar-size);
+		--ticker-speed: var(--phone-ticker-speed);
+		--line-units: var(--phone-line-units);
 	}
 
 	.js,
@@ -242,8 +242,8 @@
 	}
 
 	/* Every text on a text row: white on its blue; blue while the row is
-	   highlighted. The row's script sets top and height; the button (or the flex
-	   container of the legal links) centers the line in it. */
+	   highlighted. The row's script sets top and height; the button (or the paragraph)
+	   centers the line in it. */
 	.js .row-text {
 		position: fixed;
 		top: 0;
@@ -258,7 +258,7 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* The texts of the top rows: on the grid, sized to fit their columns */
+	/* The texts of the menu bars: in the font and size of the body text, on the grid */
 	.js .bar-text {
 		left: var(
 			--bar-left,
@@ -266,20 +266,106 @@
 		);
 		margin-left: calc(-1 * var(--focus-room));
 		padding: 0 var(--focus-room);
+		font-family: var(--font-display);
+		font-weight: 600;
 		font-size: var(--bar-size);
-		letter-spacing: calc(var(--bar-tracking) * 1em);
 	}
 
-	/* On phones they start at the left margin */
+	/* On phones each bar's text is centered, and the button fills the whole bar */
 	.js[data-format="mobile"] .bar-text {
-		--bar-left: var(--grid-margin);
+		left: 0;
+		width: 100%;
+		margin-left: 0;
+		padding: 0;
+		text-align: center;
+		justify-content: center;
+	}
+
+	/* The words apart are for phones, the joined ones for the desktop */
+	.js[data-format="desktop"] .legal-part,
+	.js[data-format="mobile"] [data-item="legal"],
+	:root:not(.js) .legal-part {
+		display: none;
+	}
+
+	/* The last bar of phones: the address in the first column, privacy in the middle
+	   of the screen, imprint at the end of the last column */
+	.js[data-format="mobile"]
+		:is([data-item="address"], [data-item="privacy"], [data-item="imprint"]) {
+		width: auto;
+	}
+
+	.js[data-format="mobile"] [data-item="address"] {
+		left: var(--grid-margin);
+	}
+
+	.js[data-format="mobile"] [data-item="privacy"] {
+		left: 50%;
+		translate: -50% 0;
+	}
+
+	.js[data-format="mobile"] [data-item="imprint"] {
+		left: auto;
+		right: var(--grid-margin);
+	}
+
+	.js .legal-part {
+		display: flex;
+		align-items: center;
+	}
+
+	/* The white bar of the noise switch on phones */
+	.js[data-format="mobile"] .sound {
+		color: var(--blue);
+	}
+
+	.js[data-format="mobile"] .sound[data-highlighted] {
+		color: var(--white);
+	}
+
+	/* The blink of the noise switch (blink.ts). On the desktop only the text
+	   changes its color. */
+	.js .sound[data-blink] {
+		color: var(--blue);
+	}
+
+	.js .sound[data-blink][data-highlighted] {
+		color: var(--white);
+	}
+
+	/* On phones the button fills its bar, so bar and text swap their colors */
+	.js[data-format="mobile"] .sound[data-blink] {
+		background: var(--blue);
+		color: var(--white);
+	}
+
+	.js[data-format="mobile"] .sound[data-blink][data-highlighted] {
+		background: var(--white);
+		color: var(--blue);
+	}
+
+	/* On phones a chevron pointing down marks the bars that open a section: the
+	   font's single angle quote, turned a quarter */
+	.js[data-format="mobile"] button[data-section]::after {
+		content: "›";
+		content: "›" / "";
+		display: inline-block;
+		margin-left: 0.4em;
+		font-size: 1.35em;
+		line-height: 0;
+		rotate: 90deg;
+		translate: 0 0.02em; /* to the middle of the capitals */
+	}
+
+	/* ...and pointing up while its section is open */
+	.js[data-format="mobile"] button[data-section][aria-expanded="true"]::after {
+		rotate: 270deg;
+		translate: 0 -0.02em;
 	}
 
 	/* The capitals sit centered in their row: each line is trimmed to the height of
-	   the capitals, which the button or flex container centers. Without text-box,
-	   Geist Mono's own line metrics center them to within 0.005 font sizes. */
-	.js :is(.bar-text, .ticker__item, .legal a),
-	.js .ticker__track::after {
+	   the capitals, which the button or paragraph centers. */
+	.js :is(.bar-text, .ticker__item) {
 		text-box: trim-both cap alphabetic;
 	}
 
@@ -298,7 +384,12 @@
 
 	/* --- The running line of the middle row --- */
 
+	/* The running lines take no clicks themselves: the canvas under them does, so
+	   that clicking a bar never touches the moving text */
 	.js .ticker {
+		pointer-events: none;
+		display: flex;
+		align-items: center;
 		left: 0;
 		width: 100%;
 		overflow-x: clip;
@@ -312,8 +403,10 @@
 		font-size: 9.05vw;
 	}
 
-	.js .ticker:focus-visible {
-		outline-offset: calc(-1 * var(--cross-width));
+	/* The dates and the subtitle: small bars above and below the title */
+	.js .ticker--small,
+	.js[data-format="mobile"] .ticker--small {
+		font-size: var(--small-ticker-size);
 	}
 
 	/* The line with some space above and below: the letters of Geist Mono reach
@@ -328,11 +421,10 @@
 		margin-left: var(--grid-margin);
 	}
 
-	/* One round takes as long as the line, at its speed in font sizes per second.
-	   Both grow with the font size, so the duration is the same at every size. */
+	/* text-layer.ts repeats the line until the screen is full and moves it, so that
+	   one copy after the other passes by */
 	.js .content[data-ready] .ticker__track {
-		animation: ticker linear infinite;
-		animation-duration: calc(var(--ticker-chars) * var(--mono-advance) * 1s / var(--ticker-speed));
+		will-change: transform;
 	}
 
 	.js .ticker__item {
@@ -343,28 +435,6 @@
 	.js .ticker__item::after {
 		content: attr(data-separator);
 		content: attr(data-separator) / "";
-	}
-
-	/* A copy of the line and its dot follows it, so that it starts over without a
-	   gap. Generated from data-line, it is not read twice by assistive technology
-	   or search engines. */
-	.js .ticker__track::after {
-		content: attr(data-line);
-		content: attr(data-line) / "";
-		white-space: pre;
-	}
-
-	/* The track holds the line twice, so half of it is one round */
-	@keyframes ticker {
-		to {
-			transform: translateX(-50%);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.js .content[data-ready] .ticker__track {
-			animation: none;
-		}
 	}
 
 	/* --- Information sections --- */
@@ -413,32 +483,32 @@
 		row-gap: calc(var(--line-units) * var(--unit));
 	}
 
+	/* The exhibition's text a second time, which only phones open, at the bottom */
+	.js .panel--repeat,
+	:root:not(.js) .panel--repeat {
+		display: none;
+	}
+
+	.js[data-format="mobile"] .panel--repeat {
+		display: grid;
+	}
+
 	.js[data-format="mobile"] .panel__column {
 		grid-row: auto;
 		grid-column: 1;
 	}
 }
 
-/* --- Links to the imprint and privacy policy --- */
+/* --- The bar with the links to the imprint and privacy policy --- */
 @layer page {
-	.legal {
+	/* Centers the line in its row, as the buttons do */
+	.js .legal {
 		display: flex;
 		align-items: center;
-		gap: calc(var(--legal-gap) * 1em);
-	}
-
-	/* With JavaScript: on the sound switch's row, against the right margin */
-	.js .legal {
-		left: auto;
-		right: var(--grid-margin);
-		margin: 0 calc(-1 * var(--focus-room)) 0 0;
-	}
-
-	.js .legal a {
 		text-decoration: none;
 	}
 
-	.js .legal a:hover {
+	.js a.legal:hover {
 		text-decoration: underline;
 	}
 }

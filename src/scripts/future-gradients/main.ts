@@ -13,8 +13,12 @@ import {
 	OPENING_BAND,
 	OPENING_HOLD,
 	SOUND_KEY,
+	SWIPE_DISTANCE,
+	SWIPE_PAUSE,
 	TOUCH_DRAG_THRESHOLD,
 } from "./config";
+import { startBlinking, stopBlinking } from "./blink";
+import { Glitch } from "./glitch";
 import { advanceRow, createGradient } from "./gradient";
 import {
 	isOpening,
@@ -27,7 +31,6 @@ import {
 	setFormat,
 	setUnitCount,
 	updateShifts,
-	updateUpShares,
 } from "./layout";
 import { finePointer, mobileFormat, reducedMotion } from "./media";
 import {
@@ -40,14 +43,15 @@ import {
 	shownStrength,
 } from "./render";
 import { Sound, type SoundSample } from "./sound";
-import { secondsSince, state, view, type Section } from "./state";
+import { secondsSince, state, view, type Section, type SectionName } from "./state";
 import {
 	applyUnit,
 	attachTextLayer,
 	measureSections,
+	moveTickers,
 	showSoundLabel,
 	syncPanels,
-	tickerHeight,
+	tickerHeights,
 } from "./text-layer";
 
 // --- Animation of sections and inversion -------------------------------------
@@ -70,14 +74,22 @@ function soundSample(): SoundSample | null {
 	};
 }
 
-// While the colors are inverted, the noise makes room for the burst
+// While the colors are inverted, the noise makes room for the burst, if there is one
 function updateSound() {
-	if (Sound.playing) Sound.update(soundSample(), inversionLevel());
+	if (Sound.playing) Sound.update(soundSample(), state.silent ? 0 : inversionLevel());
 }
 
-// Whether sections are moving or the colors returning to the original
+// The rows of the three running lines in the middle
+const RUNNING_LINES = ["date", "title", "subtitle"];
+
+// Whether sections are moving or the colors returning to the original. A section
+// that has not yet come to rest also counts when frames came too slowly to draw it
+// within its time, as in a page that was out of sight.
 const settling = () =>
-	secondsSince(state.invertedAt) < INVERT_FADE || state.sections.some(isOpening);
+	secondsSince(state.invertedAt) < INVERT_FADE ||
+	state.sections.some(
+		(section) => isOpening(section) || section.shift !== (section.open ? section.units : 0),
+	);
 
 // Draws the moved sections and inverted colors at once; evolve() carries on
 function redrawNow() {
@@ -103,20 +115,40 @@ function setSections(open: (section: Section) => boolean) {
 	return moving;
 }
 
-// Clicking a text row inverts all gradient rows. A text row with a section also
+// Clicking a text row inverts all gradient rows. The button of a section also
 // opens or closes it; a click anywhere outside of an open section closes it.
-// Clicking a gradient row gives it a new random gradient.
-function activateRow(i: number) {
+// Clicking a gradient row gives it a new random gradient and, a moment later,
+// sets off a glitch.
+function activateRow(i: number, name?: SectionName) {
 	if (isTextRow(i)) {
 		state.invertedAt = performance.now();
-		Sound.burst(INVERT_FADE);
-	} else {
+		// The running lines in the middle invert without any noise
+		state.silent = RUNNING_LINES.includes(state.slots[i]!.textRow!.name);
+		if (!state.silent) Sound.burst(INVERT_FADE);
+	} else if (i >= 0) {
 		state.rows[i] = createGradient(state.scrolled);
+		Glitch.schedule();
 	}
 
-	const moving = setSections((section) => section.textRow.index === i && !section.open);
+	// The button of a text opens its section. So does the blue of its row, except
+	// on phones' bottom section, which has no row of its own.
+	const own = (section: Section) =>
+		name ? section.panels.includes(name) : isTextRow(i) && section.trigger() === i;
+	const moving = setSections((section) => own(section) && !section.open);
 	if (moving || isTextRow(i)) redrawNow();
-	else redrawRow(i);
+	else if (i >= 0) redrawRow(i);
+}
+
+// On phones, the exhibition's section has no text of its own. Scrolling or swiping
+// up opens it at the bottom, scrolling or swiping down closes it.
+function swipeBottomSection(up: boolean) {
+	if (!state.isMobile) return;
+	if (secondsSince(state.swipedAt) < SWIPE_PAUSE) return;
+	const exhibition = state.sections.find((section) => section.panels.includes("swipe"));
+	if (!exhibition || exhibition.open === up) return;
+	state.swipedAt = performance.now();
+	// Only one section at a time: the others close as it opens
+	if (setSections((section) => section === exhibition && up)) redrawNow();
 }
 
 function closeSections() {
@@ -147,6 +179,7 @@ function rememberSound(on: boolean) {
 function toggleSound() {
 	const on = !Sound.playing;
 	rememberSound(on);
+	stopBlinking();
 	if (on) Sound.start();
 	else Sound.stop();
 }
@@ -165,13 +198,12 @@ const remPixels = () => parseFloat(getComputedStyle(document.documentElement).fo
 
 // Recalculates the rows and sections and redraws everything
 function updateLayout(unitCount = state.unitCount) {
-	if (state.fontsLoaded) state.tickerHeight = tickerHeight(); // the middle row follows its text
+	if (state.fontsLoaded) state.tickerHeights = tickerHeights(); // the middle rows follow their texts
 	setUnitCount(unitCount);
 	if (state.fontsLoaded) {
 		applyUnit();
 		measureSections();
 	}
-	updateUpShares();
 	updateShifts();
 	drawAll();
 }
@@ -202,6 +234,8 @@ function evolve(time: number) {
 	// Seconds since the last frame, counted as one at most
 	const gap = state.lastFrame === null ? 0 : Math.min((time - state.lastFrame) / 1000, 1);
 	state.lastFrame = time;
+	// The running lines also move while the rows hold their opening state
+	if (!reducedMotion.matches) moveTickers(gap);
 	// Time spent holding the opening state does not move or change the rows. It
 	// follows the clock even if frames come slowly, but stands still while the
 	// page is out of sight.
@@ -245,7 +279,7 @@ function moveCross(event: MouseEvent) {
 	view.crossH.style.transform = `translateY(${event.clientY}px)`;
 	view.crossV.style.transform = `translateX(${event.clientX}px)`;
 	view.crossV.toggleAttribute("data-visible", true);
-	showHorizontalLine(event.clientY);
+	showHorizontalLine();
 }
 
 function hideCross() {
@@ -284,6 +318,11 @@ function listen() {
 			// A section whose text does not fit scrolls it instead
 			if ((event.target as Element).closest?.(".panel[data-scrolls]")) return;
 			event.preventDefault();
+			// On phones, vertical scrolling opens and closes the bottom section
+			if (state.isMobile && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+				swipeBottomSection(event.deltaY > 0);
+				return;
+			}
 			const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
 			if (finePointer.matches) moveCross(event);
 			scrollRows(event.deltaMode === 1 ? delta * 16 : delta); // lines to pixels
@@ -298,7 +337,7 @@ function listen() {
 		const target = event.target as Element;
 		if (event.pointerType === "touch") followPointer(event);
 		if (event.button !== 0 || target.closest(".panel")) return;
-		state.press = { x: event.clientX, y: event.clientY, lastX: event.clientX };
+		state.press = { x: event.clientX, y: event.clientY, lastX: event.clientX, axis: "none" };
 	});
 
 	window.addEventListener("pointermove", (event) => {
@@ -311,6 +350,22 @@ function listen() {
 		const threshold = event.pointerType === "touch" ? TOUCH_DRAG_THRESHOLD : DRAG_THRESHOLD;
 		state.dragged ||= Math.hypot(event.clientX - press.x, event.clientY - press.y) > threshold;
 		if (!state.dragged) return;
+		// On phones, the first clear movement decides: sideways scrolls the rows, up or
+		// down opens or closes the bottom section, once per swipe
+		if (state.isMobile && press.axis === "none") {
+			const dx = event.clientX - press.x;
+			const dy = event.clientY - press.y;
+			if (Math.abs(dy) > Math.abs(dx)) press.axis = "y";
+			else press.axis = "x";
+		}
+		if (press.axis === "y") {
+			const dy = event.clientY - press.y;
+			if (Math.abs(dy) >= SWIPE_DISTANCE) {
+				swipeBottomSection(dy < 0); // swiping up opens
+				press.y = event.clientY;
+			}
+			return;
+		}
 		scrollRows(press.lastX - event.clientX); // only the horizontal movement counts
 		press.lastX = event.clientX;
 	});
@@ -380,10 +435,16 @@ function start() {
 	syncPanels();
 	listen();
 	Sound.onChange = showSoundLabel;
+	Glitch.onChange = () => {
+		drawGradientRows();
+		updateSound();
+	};
 	resize();
 	loadFonts();
 	requestAnimationFrame(evolve);
 	resumeSound();
+	// A visitor who has already used the switch in this visit needs no hint
+	if (!soundChosen()) startBlinking(root.querySelector("[data-sound]"));
 }
 
 start();

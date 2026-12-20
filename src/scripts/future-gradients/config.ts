@@ -39,10 +39,17 @@ export const MIN_FIRST_WIDTH = 0.4; // narrowest first band, as a share of its d
 export const MAX_SOLID_SHARE = 0.6; // largest share of a band in its full color, without the soft edges
 
 // Rows, in units; a gradient row takes about one
-export const TOP_ROW_UNITS = 2.4; // height of the studio's row on the desktop
-export const TEXT_ROW_UNITS = 3; // height of the studio's and the sound row on phones
+export const TOP_ROW_UNITS = 2.4; // height of the top row on the desktop...
+export const BOTTOM_ROW_UNITS = 2.4; // ...and of the bottom row
+export const TEXT_ROW_UNITS = 3; // height of each row of text on phones
+export const SMALL_TICKER_UNITS = 2.4; // least height of the dates and the subtitle on the desktop
+export const TICKER_GAP = 1; // units between the dates, the title and the subtitle
+export const BAR_ROW_GAP = 1; // units between the bottom row and the bar of lines
 export const INVERT_FADE = 0.5; // seconds the gradient rows take to return after a text row click
 export const OPEN_DURATION = 0.5; // seconds the information section takes to open or close
+
+export const SWIPE_DISTANCE = 30; // pixels a vertical swipe takes to open or close the bottom section on phones
+export const SWIPE_PAUSE = 0.6; // seconds before the wheel can open or close it again
 
 export const DRAG_THRESHOLD = 4; // pointer travel in pixels from which a press counts as a drag
 export const TOUCH_DRAG_THRESHOLD = 10; // ...more for a finger, which trembles when it taps
@@ -76,17 +83,47 @@ export const DARK_BOOST = 0.9; // extra loudness for low pitches, which sound qu
 export const STEREO = 0.8; // how far the sound moves to the left and right
 export const NEUTRAL = { frequency: 1100, q: SOFT, volume: 0.14, pan: 0 }; // away from gradients: pitch in hertz, narrowness, loudness, left (-1) to right (1)
 
-// Burst when the colors invert: a low, distorted growl in a few hard hits
-export const BURST_VOLUME = 0.3; // loudness
-export const BURST_PITCH = 92; // pitch at the start, in hertz...
-export const BURST_FALL = 0.45; // ...and the share of it that is left at the end
-export const BURST_GRIT = 14; // distortion: higher is more aggressive
-export const BURST_HITS = 6; // separate hits within the burst
+// Burst of distorted noise when a text row is clicked and with each flash of a
+// glitch. Every burst draws new values from these ranges, [least, most].
+export const BURST_VOLUME = 0.3; // loudness, the same for all
+export const BURST_PITCH = [40, 260] as const; // pitch at the start, in hertz...
+export const BURST_FALL = [0.25, 1.8] as const; // ...and the share of it at the end: below 1 it falls
+export const BURST_INTERVAL = [1.03, 2.1] as const; // how far apart the two voices are, as a ratio
+export const BURST_GRIT = [4, 30] as const; // distortion: higher is more aggressive
+export const BURST_HITS = [2, 12] as const; // separate hits within the burst
+export const BURST_RUMBLE = [1, 4] as const; // loudness of the noise under the voices...
+export const BURST_DARK = [250, 2500] as const; // ...its highest pitch, in hertz...
+export const BURST_RESONANCE = [2, 18] as const; // ...and how much it rings there
+export const BURST_TONE = [700, 5000] as const; // highest pitch of the whole burst, in hertz
 export const NOISE_DUCK = 0.85; // how far the noise steps back for the burst
 
 export const GLIDE = 0.04; // seconds the sound takes to follow a change
 export const FADE = 0.15; // seconds to fade in or out when switched
 export const NOISE_SECONDS = 6; // length of the noise that is repeated
+
+// Blinking of the noise switch until the noise is first switched on
+export const BLINK_DELAY = 2; // seconds after the page's start until the first run
+export const BLINK_EVERY = 5; // seconds from the start of one run to the next
+export const BLINK_LENGTH = 1; // seconds a run takes...
+export const BLINK_COUNT = 3; // ...and the blinks in it
+
+// Glitch after a click on a gradient row. Times in seconds, [least, most].
+export const GLITCH_DELAY = [1, 3] as const; // from the click to the start
+export const GLITCH_DURATION = [0.2, 3] as const; // how long it lasts
+export const GLITCH_FLASH = [0.04, 0.16] as const; // one flash
+export const GLITCH_GAP = [0.04, 0.14] as const; // between the flashes of a stutter
+export const GLITCH_PAUSE = [0.3, 0.8] as const; // a longer hesitation...
+export const GLITCH_PAUSE_CHANCE = 0.25; // ...and how often it comes
+// Faster flashing of large areas can set off seizures in people with
+// photosensitive epilepsy. Accessibility guidelines (WCAG 2.3.1) allow three
+// flashes in any one second.
+export const GLITCH_MAX_FLASHES = 3;
+export const GLITCH_MIN_SHARE = 0.1; // fewest gradient rows a glitch hits, as a share of all
+export const GLITCH_MISS = 0.2; // chance that a row misses a flash
+// The third glitch divides the large fields of rows anew with every flash
+export const GLITCH_MIN_PART = 0.5; // smallest part of a field that is divided
+export const GLITCH_FEWER = [0.15, 0.6] as const; // it gets this share of its rows...
+export const GLITCH_MORE = [1.6, 2.6] as const; // ...or this many times as many
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column

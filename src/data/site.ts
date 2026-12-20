@@ -1,11 +1,24 @@
 // All texts and facts of the website. The page, its metadata, /llms.txt and
 // /sitemap.xml are built from this file.
 
+const name = "Fork the Future";
+const subtitle = "Speculating with Software";
+
 export const exhibition = {
-	/** Also the title in the browser tab and in search results */
-	title: "Fork the Future: Software as a Designed Medium",
-	/** As shown in the middle row */
+	/** The title alone, as shown in the middle bar */
+	name,
+	/** Shown in a bar of its own, below the title */
+	subtitle,
+	/** Title and subtitle as one title: the heading, the browser tab and search results */
+	title: `${name}: ${subtitle}`,
+	/** Label of the exhibition's section in the top row */
+	label: "Exhibition",
+	/** Label of the address' section in the bottom row */
+	addressLabel: "Address",
+	/** The days, as used in descriptions and alt texts */
 	dates: "22.01.–31.01.2027",
+	/** As shown in the bar above the title */
+	dateLine: "Opening: 22.01. at 19:00. Exhibition: 23.01. to 31.01.27",
 	/** The same days for machines (ISO 8601) */
 	startDate: "2027-01-22",
 	endDate: "2027-01-31",
@@ -16,8 +29,9 @@ export const exhibition = {
 		city: "Berlin",
 		country: "DE",
 	},
+	/** Two paragraphs, separated by an empty line */
 	description:
-		"“Fork the Future: Software as a Designed Medium” is an exhibition that explores software as the most dominant medium of our time. We continue to harvest software with little acknowledgement of its societal impacts.\n\nEvery piece of data, every interface, every algorithm and platform carries biased assumptions that determine our digital interactions, worldview and behavior, and yet, these assumptions are rarely challenged. Software is as society-shaping as our very own use of it. No app, no design, no interaction is neutral. The exhibition showcases ongoing research and design projects from students of M.A programme, Speculative Software Design Studio at University of Applied Sciences, Potsdam.",
+		"“Fork the Future: Speculating with Software” is an exhibition that explores software as the most dominant medium of our time. We continue to harvest software with little acknowledgement of its societal impacts. Every piece of data, every interface, every algorithm and platform carries biased assumptions that determine our digital interactions, worldview and behavior, and yet, these assumptions are rarely challenged. Software is as society-shaping as our very own use of it. No app, no design, no interaction is neutral.\n\nThe exhibition showcases ongoing research and design projects from students of M.A programme, Speculative Software Design Studio at University of Applied Sciences, Potsdam.",
 };
 
 export const studio = {
@@ -34,27 +48,41 @@ export const soundSwitch = {
 	off: "Turn Noise Off",
 };
 
-/** Links to the university's imprint and privacy policy, in the top row */
-export const legalLinks = {
-	/** Name of the group of links for assistive technology */
-	label: "Legal",
-	links: [
-		{ text: "Imprint", href: "https://www.fh-potsdam.de/impressum" },
-		{ text: "Privacy", href: "https://www.fh-potsdam.de/datenschutz" },
+export const participants = {
+	/** Label of their section in the top row */
+	label: "Participants",
+	names: [
+		"Fabian Ehmel",
+		"Fabian Morón Zirfas",
+		"Fereshteh Rahimi",
+		"Katharina Michnik",
+		"Nela Šuica",
+		"Sena Ezer",
+		"Shashank Patel",
+		"Victor G. Porras",
 	],
 };
 
-const name = "Fork the Future";
+/** The bar at the bottom. It does not open a section. */
+export const legal = {
+	text: "Privacy｜Imprint",
+	/** The same two words apart, as phones show them: center and right in the bottom bar */
+	privacy: "Privacy",
+	imprint: "Imprint",
+	// TODO: the address of the page it will link to. Without one, the bar is plain text.
+	href: undefined as string | undefined,
+};
+
 const { dates, venue } = exhibition;
 
 export const site = {
-	name,
+	name: exhibition.name,
 	description: `Exhibition “${exhibition.title}” explores software as the dominant medium of our time. Open ${dates} at Galerie ${venue.name}, ${venue.city}.`,
-	/** The preview image of a shared link, drawn by src/pages/og-image.png.ts */
+	/** The preview image of a shared link: public/og-image.jpg */
 	image: {
-		path: "/og-image.png",
+		path: "/og-image.jpg",
 		width: 1200,
 		height: 630,
-		alt: `“${name}”, “${studio.title}” and “${dates}” in white on blue bands over a gradient from white to blue to white`,
+		alt: `“${name}” and “${exhibition.subtitle}”, with the opening and exhibition dates, in white on blue bands over a gradient from white to blue to white`,
 	},
 };

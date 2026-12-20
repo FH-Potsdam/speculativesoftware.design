@@ -4,7 +4,7 @@
 // paints the gradients and backgrounds behind it. Either way, all text is real
 // text: readable by assistive technology and agents, zoomable, selectable and
 // translatable.
-import type { PageModel, PageText } from "../lib/page-model";
+import type { PageModel, PageSection } from "../lib/page-model";
 import { parseLinks } from "../lib/rich-text";
 import Link from "./Link.astro";
 
@@ -13,95 +13,108 @@ interface Props {
 }
 
 const { model } = Astro.props;
-const { heading, header, main, sound, legal } = model;
+const { heading, sections, tickers, sound, legal } = model;
 
 // Place of a section's lines on the 12-column grid (see globals.css)
-const gridVars = ({ column, lastColumn }: PageText) => ({
+const gridVars = ({ column, lastColumn }: PageSection) => ({
 	"--grid-col": column,
 	"--grid-last": lastColumn,
 });
 
-// The text rows, each with the texts whose lines it opens
-const rows = [
-	{ id: "header", texts: [header] },
-	{ id: "main", texts: main },
-];
-
-// The middle row shows its texts as one running line, a dot between them and,
-// with JavaScript, after the last (see .ticker__item::after)
+// A running line repeats its text with a dot between the repetitions; with
+// JavaScript it is repeated until it fills the screen (see text-layer.ts)
 const separator = " · ";
-const line = main.map(({ text }) => text).join(separator);
 
 // What CSS needs to size the top row's texts to fit their columns (--bar-size) and
-// to time the running line (.ticker__track): the lengths of the texts in the
-// monospaced font, in characters, and the columns of the top row's texts. The
-// sound switch has the columns before the studio's title, the legal links those after.
+// the length of the studio's title and the columns of its text.
 const chars = (text: string) => [...text].length;
+const studio = sections.find(({ id }) => id === "studio")!;
 const textLengths = {
-	"--studio-chars": chars(header.text),
-	"--sound-chars": Math.max(chars(sound.on), chars(sound.off)),
-	"--legal-chars": legal.links.reduce((sum, { text }) => sum + chars(text), 0),
-	"--legal-gaps": legal.links.length - 1,
-	"--ticker-chars": chars(line + separator),
-	"--sound-cols": header.column - 1,
-	"--studio-cols": header.lastColumn - header.column + 1,
-	"--legal-cols": 12 - header.lastColumn,
+	"--studio-chars": chars(studio.label),
+	"--studio-cols": studio.lastColumn - studio.column + 1,
 };
 ---
 
 <main class="content" data-page-content style={textLengths}>
 	<h1 class="content__heading">{heading}</h1>
 
-	{rows.map(({ id, texts }) => (
+	{sections.map((section) => (
 		<div class="item">
-			<h2 class="item__heading">
-				<button
-					class:list={["row-text", id === "main" ? "ticker" : "bar-text"]}
-					type="button"
-					data-row={id}
-					aria-expanded="true"
-					aria-controls={`panel-${id}`}
-					style={{ "--grid-col": texts[0]!.column }}
-				>
-					{id === "main" ? (
-						<span class="ticker__track" data-ticker-track data-line={line + separator}>
-							<span class="ticker__item" data-separator={separator}>
-								{line}
-							</span>
-						</span>
-					) : (
-						texts[0]!.text
-					)}
-				</button>
-			</h2>
-			<div class="panel" id={`panel-${id}`}>
-				{texts.map((text) => (
-					<div class="panel__column" style={gridVars(text)}>
-						{text.paragraphs.map((lines) => (
-							<p>
-								{lines.map((content, k) => (
-									<>
-										{k > 0 && <br />}
-										{parseLinks(content).map((part) =>
-											typeof part === "string" ? part : <Link href={part.href}>{part.text}</Link>,
-										)}
-									</>
-								))}
-							</p>
-						))}
-					</div>
-				))}
+			{!section.repeat && (
+				<h2 class="item__heading">
+					<button
+						class="row-text bar-text"
+						type="button"
+						data-item={section.id}
+						data-section={section.id}
+						aria-expanded="true"
+						aria-controls={`panel-${section.id}`}
+						style={{ "--grid-col": section.column }}
+					>
+						{section.label}
+					</button>
+				</h2>
+			)}
+			<div
+				class:list={["panel", { "panel--repeat": section.repeat }]}
+				id={`panel-${section.id}`}
+				data-panel={section.id}
+				aria-hidden={section.repeat ? "true" : undefined}
+			>
+				<div class="panel__column" style={gridVars(section)}>
+					{section.paragraphs.map((lines) => (
+						<p>
+							{lines.map((content, k) => (
+								<>
+									{k > 0 && <br />}
+									{parseLinks(content).map((part) =>
+										typeof part === "string" ? part : <Link href={part.href}>{part.text}</Link>,
+									)}
+								</>
+							))}
+						</p>
+					))}
+				</div>
 			</div>
 		</div>
 	))}
 
-	<button class="row-text bar-text sound" type="button" data-sound data-sound-row hidden>
+	{tickers.map(({ id, text, decorative }) => (
+		<p
+			class:list={["row-text", "ticker", { "ticker--small": id !== "title" }]}
+			data-item={id}
+			aria-hidden={decorative ? "true" : undefined}
+		>
+			<span class="ticker__track" data-ticker-track>
+				<span class="ticker__item" data-separator={separator} set:text={text} />
+			</span>
+		</p>
+	))}
+
+	<button class="row-text bar-text sound" type="button" data-item="sound" data-sound hidden>
 		{sound.on}
 	</button>
 
-	<nav class="row-text bar-text legal" aria-label={legal.label} data-sound-row>
-		{legal.links.map(({ text, href }) => (
-			<Link href={href}>{text}</Link>
-		))}
-	</nav>
+	{/* On phones the two words stand apart; see globals.css */}
+	<p class="row-text bar-text legal-part" data-item="privacy">
+		{legal.privacy}
+	</p>
+	<p class="row-text bar-text legal-part" data-item="imprint">
+		{legal.imprint}
+	</p>
+
+	{legal.href ? (
+		<a
+			class="row-text bar-text legal"
+			href={legal.href}
+			data-item="legal"
+			style={{ "--grid-col": legal.column }}
+		>
+			{legal.text}
+		</a>
+	) : (
+		<p class="row-text bar-text legal" data-item="legal" style={{ "--grid-col": legal.column }}>
+			{legal.text}
+		</p>
+	)}
 </main>
