@@ -1,6 +1,8 @@
 import {
 	BAR_LINE_WIDTH,
 	BAR_LINES,
+	GLITCH_CONTRAST,
+	GLITCH_LEVELS,
 	GRID_MARGIN,
 	INVERT_FADE,
 	PHONE_BAR_LINE_WIDTH,
@@ -109,20 +111,20 @@ function paintGradient(row: Gradient, top: number, height: number, level: number
 	}
 }
 
-// A sideways copy of the gradient sampled in coarse blocks, confined to its strip.
-function paintStrip(row: Gradient, strip: GlitchStrip, top: number, height: number, level: number) {
+// Wrap the displaced scanline at the canvas edge and quantize its blue levels.
+function paintStrip(strip: GlitchStrip, top: number, height: number, level: number) {
 	const { canvas, ctx } = view;
-	const y = Math.round(top + strip.top * height);
-	const bottom = Math.round(top + (strip.top + strip.height) * height);
+	const steps = GLITCH_LEVELS - 1;
 	const start = Math.round(strip.left * canvas.width);
 	const end = Math.round((strip.left + strip.width) * canvas.width);
 	const block = Math.max(1, Math.round(strip.block * canvas.width));
 	for (let left = start; left < end; left += block) {
 		const right = Math.min(end, left + block);
-		const source = Math.max(0, Math.min(1, (left + right) / (2 * canvas.width) - strip.shift));
-		const shade = strengthAt(row, source, state.scrolled);
-		ctx.fillStyle = blueAt(invert(shade, level));
-		ctx.fillRect(left, y, right - left, bottom - y);
+		const x = (left + right) / (2 * canvas.width) - strip.shift;
+		const sample = strengthAt(strip.source, x - Math.floor(x), state.scrolled);
+		const shade = Math.max(0, Math.min(1, (sample - 0.5) * GLITCH_CONTRAST + 0.5));
+		ctx.fillStyle = blueAt(invert(Math.round(shade * steps) / steps, level));
+		ctx.fillRect(left, top, right - left, height);
 	}
 }
 
@@ -143,7 +145,7 @@ function drawRow(i: number, hovered: number) {
 	const level = rowInversion(i, hovered);
 	paintGradient(row, top, height, level);
 	const strip = state.strips.get(i);
-	if (strip) paintStrip(row, strip, top, height, level);
+	if (strip) paintStrip(strip, top, height, level);
 }
 
 // The line bar is fixed to the screen and lies on top of the rows. Each line

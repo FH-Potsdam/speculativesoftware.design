@@ -37,12 +37,11 @@ export interface Slot {
 	textRow?: TextRow;
 }
 
-/** A displaced patch within a gradient row, in shares of the row's width and height. */
+/** A displaced sample of a gradient, with distances in shares of the canvas width. */
 export interface GlitchStrip {
+	source: Gradient;
 	left: number;
 	width: number;
-	top: number;
-	height: number;
 	shift: number;
 	block: number;
 }

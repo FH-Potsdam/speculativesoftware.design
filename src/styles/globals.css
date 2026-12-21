@@ -410,9 +410,23 @@
 		white-space: pre;
 	}
 
-	.js .ticker[data-glitch] .ticker__item {
-		font-variation-settings: var(--glitch-axes);
-		transform: skewX(var(--glitch-skew)) scaleY(var(--glitch-height));
+	/* The mask moves with the letters, so the same broken strokes flicker in place. */
+	.js .ticker[data-glitch] .ticker__track {
+		--dim: rgb(0 0 0 / var(--tube-light));
+		font-variation-settings: "wght" var(--tube-weight);
+		mask-image:
+			repeating-linear-gradient(
+				to right,
+				var(--dim) 0 var(--tube-length),
+				var(--white) var(--tube-length) var(--tube-spacing)
+			),
+			linear-gradient(
+				to bottom,
+				var(--white) var(--tube-break),
+				var(--dim) var(--tube-break) calc(var(--tube-break) + var(--tube-gap)),
+				var(--white) calc(var(--tube-break) + var(--tube-gap))
+			);
+		mask-composite: intersect;
 	}
 
 	/* The dot between the end of the line and its start, from PageContent.astro */

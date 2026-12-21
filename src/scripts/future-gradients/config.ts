@@ -112,18 +112,24 @@ export const GLITCH_INTERVAL = [4, 8] as const; // seconds between bursts at the
 export const GLITCH_DURATION = [0.28, 0.55] as const; // seconds a burst lasts
 export const GLITCH_CALM = 3; // seconds without glitches after a click or tap, before the next interval
 export const GLITCH_CENTER_RATE = 2.25; // interval countdown speed at the center, as a multiple of the edge speed
-export const GLITCH_ROWS = [5, 9] as const; // affected gradient rows in a burst at the edge
+// Each step recuts the canvas and sets the opacity of faulty tube segments (0 = dark, 1 = lit).
+export const GLITCH_TUBE_FLICKER = [0.08, 0.72, 0.16] as const;
+export const GLITCH_ROWS = [16, 22] as const; // affected gradient rows per cut at the edge
 export const GLITCH_ROW_BOOST = 1.8; // row count multiplier at the center
-export const GLITCH_ROW_FIELD = 0.36; // furthest band from the middle, as a share of stage height
-export const GLITCH_STRIP_HEIGHT = [0.35, 0.95] as const; // share of one gradient row's height
-export const GLITCH_STRIP_WIDTH = [0.16, 0.4] as const; // share of stage width
-export const GLITCH_STRIP_SHIFT = [0.08, 0.22] as const; // sideways displacement as a share of stage width
-export const GLITCH_BLOCK_WIDTH = [0.01, 0.05] as const; // pixel block width as a share of stage width
-export const GLITCH_CENTER_STRENGTH = 1.8; // multiplier for displacement, block width and skew at the center
-export const GLITCH_TYPE_SKEW = [18, 30] as const; // degrees of horizontal shear at the edge
-export const GLITCH_TYPE_HEIGHT = [0.46, 0.78] as const; // vertical scale of glitched letters
-export const GLITCH_TYPE_WEIGHT = [200, 800] as const; // Monaspace Argon's thin and heavy weights
-export const GLITCH_TYPE_SLANT = -11; // degrees of italic slant in Monaspace Argon
+export const GLITCH_ROW_FIELD = 0.42; // furthest band from the middle, as a share of stage height
+export const GLITCH_BAND_ROWS = [2, 6] as const; // adjacent rows that repeat one gradient
+export const GLITCH_STRIP_WIDTH = [0.45, 0.95] as const; // share of stage width
+export const GLITCH_STRIP_SHIFT = [0.16, 0.46] as const; // sideways displacement as a share of stage width
+export const GLITCH_DRIFT = [-0.06, 0.06] as const; // additional sideways shift per row, in stage widths
+export const GLITCH_BLOCK_WIDTH = [0.008, 0.045] as const; // pixel block width as a share of stage width
+export const GLITCH_LEVELS = 4; // shades from white to blue in each band
+export const GLITCH_CONTRAST = 2.4; // contrast multiplier about the midpoint of the gradient
+export const GLITCH_CENTER_STRENGTH = 1.8; // multiplier for displacement and block width at the center
+export const GLITCH_TUBE_SPACING = [4, 8] as const; // characters between faulty sections
+export const GLITCH_TUBE_LENGTH = [0.8, 1.9] as const; // characters that lose power together
+export const GLITCH_TUBE_BREAK = [28, 62] as const; // height of the interruption, percent from the top of the track
+export const GLITCH_TUBE_GAP = 0.09; // height of the interruption in em
+export const GLITCH_TUBE_WEIGHT = [340, 460] as const; // dim and bright stroke weights in Monaspace Argon
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column
