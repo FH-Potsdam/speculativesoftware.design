@@ -15,6 +15,9 @@ import {
 	GLITCH_ROWS,
 	GLITCH_STRIP_SHIFT,
 	GLITCH_STRIP_WIDTH,
+	GLITCH_TEAR_BLOCK,
+	GLITCH_TEAR_ROWS,
+	GLITCH_TEAR_WIDTH,
 	GLITCH_TUBE_BREAK,
 	GLITCH_TUBE_FLICKER,
 	GLITCH_TUBE_GAP,
@@ -22,12 +25,12 @@ import {
 	GLITCH_TUBE_SPACING,
 	GLITCH_TUBE_WEIGHT,
 } from "./config";
+import { rowOfItem } from "./layout";
 import { reducedMotion } from "./media";
 import { between, pick } from "./random";
 import { state, view } from "./state";
 
-let tickers: HTMLElement[] = [];
-let active: HTMLElement | null = null;
+let root: HTMLElement;
 let remaining = 0;
 let cutDuration = 0;
 let cutsLeft = 0;
@@ -80,29 +83,57 @@ function tearRows(near: number) {
 	}
 }
 
+// Carry the same block edges through the canvas and the three lines of HTML.
+function tearCenter(near: number) {
+	const width = between(GLITCH_TEAR_WIDTH);
+	const left = between([0, 1 - width]);
+	root.style.setProperty("--tear-left", `${left * 100}%`);
+	root.style.setProperty("--tear-right", `${(left + width) * 100}%`);
+
+	const strength = amplify(GLITCH_CENTER_STRENGTH, near);
+	const margin = Math.round(between(GLITCH_TEAR_ROWS));
+	const first = Math.max(0, rowOfItem("date") - margin);
+	const last = Math.min(rowOfItem("subtitle") + margin, rowOfItem("sound") - 1);
+	for (let i = first; i <= last;) {
+		const length = Math.max(1, Math.round(between(GLITCH_BAND_ROWS)));
+		const end = Math.min(i + length, last + 1);
+		const source = state.rows[i]!;
+		const block = between(GLITCH_TEAR_BLOCK) * strength;
+		const shift = direction() * between(GLITCH_STRIP_SHIFT) * strength;
+		for (; i < end; i++) {
+			const text = state.slots[i]!.textRow;
+			if (text && !["date", "title", "subtitle"].includes(text.name)) continue;
+			state.strips.set(i, { source, left, width, shift, block });
+		}
+	}
+}
+
 // The same segments lose power, catch, then falter again without moving the letters.
-function cut(ticker: HTMLElement, near: number) {
+function cut(near: number) {
 	tearRows(near);
+	tearCenter(near);
 	const light = GLITCH_TUBE_FLICKER[GLITCH_TUBE_FLICKER.length - cutsLeft]!;
 	const [dim, bright] = GLITCH_TUBE_WEIGHT;
-	ticker.style.setProperty("--tube-light", String(light));
-	ticker.style.setProperty("--tube-weight", String(dim + light * (bright - dim)));
+	root.style.setProperty("--tube-light", String(light));
+	root.style.setProperty("--tube-weight", String(dim + light * (bright - dim)));
 }
 
 function clear() {
-	if (!active) return false;
-	active.removeAttribute("data-glitch");
+	if (!root.hasAttribute("data-glitch")) return false;
+	root.removeAttribute("data-glitch");
+	root.style.removeProperty("--tear-left");
+	root.style.removeProperty("--tear-right");
 	for (const name of ["light", "weight", "break", "gap", "length", "spacing"]) {
-		active.style.removeProperty(`--tube-${name}`);
+		root.style.removeProperty(`--tube-${name}`);
 	}
-	active = null;
+	remaining = 0;
 	state.strips.clear();
 	return true;
 }
 
 export const Glitch = {
-	attach(root: HTMLElement) {
-		tickers = [...root.querySelectorAll<HTMLElement>(".ticker[data-item]")];
+	attach(element: HTMLElement) {
+		root = element;
 	},
 
 	/** Advances the burst clock and reports whether the canvas needs a redraw. */
@@ -112,13 +143,13 @@ export const Glitch = {
 			calm -= seconds;
 			return false;
 		}
-		if (active) {
+		if (remaining > 0) {
 			remaining -= seconds;
 			if (remaining <= 0) return clear();
 			const cuts = Math.ceil(remaining / cutDuration);
 			if (cuts >= cutsLeft) return false;
 			cutsLeft = cuts;
-			cut(active, proximity());
+			cut(proximity());
 			return true;
 		}
 		const near = proximity();
@@ -129,13 +160,12 @@ export const Glitch = {
 		remaining = between(GLITCH_DURATION);
 		cutsLeft = GLITCH_TUBE_FLICKER.length;
 		cutDuration = remaining / cutsLeft;
-		active = pick(tickers);
-		active.style.setProperty("--tube-break", `${between(GLITCH_TUBE_BREAK)}%`);
-		active.style.setProperty("--tube-gap", `${GLITCH_TUBE_GAP}em`);
-		active.style.setProperty("--tube-length", `${between(GLITCH_TUBE_LENGTH)}ch`);
-		active.style.setProperty("--tube-spacing", `${between(GLITCH_TUBE_SPACING)}ch`);
-		cut(active, near);
-		active.setAttribute("data-glitch", "");
+		root.style.setProperty("--tube-break", `${between(GLITCH_TUBE_BREAK)}%`);
+		root.style.setProperty("--tube-gap", `${GLITCH_TUBE_GAP}em`);
+		root.style.setProperty("--tube-length", `${between(GLITCH_TUBE_LENGTH)}ch`);
+		root.style.setProperty("--tube-spacing", `${between(GLITCH_TUBE_SPACING)}ch`);
+		cut(near);
+		root.setAttribute("data-glitch", "");
 		return true;
 	},
 

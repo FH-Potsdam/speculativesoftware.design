@@ -251,10 +251,10 @@ function evolve(time: number) {
 	// only if they have changed.
 	const glitchChanged = Glitch.advance(gap);
 	const moving = settling();
-	if (moving || state.settling) {
+	if (moving || state.settling || glitchChanged) {
 		updateShifts();
 		drawAll();
-	} else if (glitchChanged || seconds > 0 || state.scrolled !== state.drawnScrolled) {
+	} else if (seconds > 0 || state.scrolled !== state.drawnScrolled) {
 		drawGradientRows();
 	}
 	state.settling = moving;
@@ -380,13 +380,13 @@ function listen() {
 	window.addEventListener(
 		"click",
 		(event) => {
-			if ((!state.dragged || event.detail === 0) && Glitch.settle()) drawGradientRows();
+			if ((!state.dragged || event.detail === 0) && Glitch.settle()) drawAll();
 		},
 		{ capture: true },
 	);
 
 	const clearGlitch = () => {
-		if (Glitch.clear()) drawGradientRows();
+		if (Glitch.clear()) drawAll();
 	};
 	document.addEventListener("visibilitychange", clearGlitch);
 	reducedMotion.addEventListener("change", clearGlitch);

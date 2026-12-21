@@ -410,9 +410,19 @@
 		white-space: pre;
 	}
 
-	/* The mask moves with the letters, so the same broken strokes flicker in place. */
-	.js .ticker[data-glitch] .ticker__track {
+	/* All three lines lose power over the same block of displaced canvas pixels. */
+	.js .content[data-glitch] .ticker {
 		--dim: rgb(0 0 0 / var(--tube-light));
+		mask-image: linear-gradient(
+			to right,
+			var(--white) var(--tear-left),
+			var(--dim) var(--tear-left) var(--tear-right),
+			var(--white) var(--tear-right)
+		);
+	}
+
+	/* The mask moves with the letters, so the same broken strokes flicker in place. */
+	.js .content[data-glitch] .ticker__track {
 		font-variation-settings: "wght" var(--tube-weight);
 		mask-image:
 			repeating-linear-gradient(

@@ -137,15 +137,10 @@ function drawRow(i: number, hovered: number) {
 
 	if (!row || top >= canvas.height) return; // pushed off screen by a section
 
-	if (isTextRow(i)) {
-		drawTextRow(i, top, bottom, hovered);
-		return;
-	}
-
-	const level = rowInversion(i, hovered);
-	paintGradient(row, top, height, level);
 	const strip = state.strips.get(i);
-	if (strip) paintStrip(strip, top, height, level);
+	if (isTextRow(i)) drawTextRow(i, top, bottom, hovered);
+	else paintGradient(row, top, height, rowInversion(i, hovered));
+	if (strip) paintStrip(strip, top, height, inversionLevel());
 }
 
 // The line bar is fixed to the screen and lies on top of the rows. Each line
@@ -194,7 +189,7 @@ function drawOnTop(hovered: number) {
 export function drawGradientRows() {
 	const hovered = hoveredRow();
 	for (let i = 0; i < state.slots.length; i++) {
-		if (!isTextRow(i)) drawRow(i, hovered);
+		if (!isTextRow(i) || state.strips.has(i)) drawRow(i, hovered);
 	}
 	drawOnTop(hovered); // the redrawn rows may lie under it
 }
