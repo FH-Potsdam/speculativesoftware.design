@@ -31,6 +31,7 @@ import { between, pick } from "./random";
 import { state, view } from "./state";
 
 let root: HTMLElement;
+let onFlicker: (loss: number) => void;
 let remaining = 0;
 let cutDuration = 0;
 let cutsLeft = 0;
@@ -116,6 +117,7 @@ function cut(near: number) {
 	const [dim, bright] = GLITCH_TUBE_WEIGHT;
 	root.style.setProperty("--tube-light", String(light));
 	root.style.setProperty("--tube-weight", String(dim + light * (bright - dim)));
+	onFlicker(1 - light);
 }
 
 function clear() {
@@ -127,13 +129,15 @@ function clear() {
 		root.style.removeProperty(`--tube-${name}`);
 	}
 	remaining = 0;
+	onFlicker(0);
 	state.strips.clear();
 	return true;
 }
 
 export const Glitch = {
-	attach(element: HTMLElement) {
+	attach(element: HTMLElement, flicker: (loss: number) => void) {
 		root = element;
+		onFlicker = flicker;
 	},
 
 	/** Advances the burst clock and reports whether the canvas needs a redraw. */

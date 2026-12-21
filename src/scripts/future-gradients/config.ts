@@ -97,6 +97,14 @@ export const BURST_RESONANCE = [2, 18] as const; // ...and how much it rings the
 export const BURST_TONE = [700, 5000] as const; // highest pitch of the whole burst, in hertz
 export const NOISE_DUCK = 0.85; // how far the noise steps back for the burst
 
+// Electrical buzz and a short crackle when a tube loses power.
+export const TUBE_HUM = 100; // hertz, twice the mains frequency
+export const TUBE_VOLUME = 0.035; // peak gain of the buzz
+export const TUBE_CRACKLE = 0.12; // peak gain of the noise at each strike
+export const TUBE_CROSSOVER = 1800; // hertz separating the buzz and the crackle
+export const TUBE_DECAY = 0.012; // seconds for the crackle to decay by about two thirds
+export const TUBE_RESPONSE = 0.003; // seconds for the gains to follow a power change
+
 export const GLIDE = 0.04; // seconds the sound takes to follow a change
 export const FADE = 0.15; // seconds to fade in or out when switched
 export const NOISE_SECONDS = 6; // length of the noise that is repeated

@@ -29,6 +29,7 @@ import {
 	WHISTLE,
 } from "./config";
 import { between, pick } from "./random";
+import { connectTube } from "./tube";
 
 /** What lies under the cursor, or null away from the gradients */
 export interface SoundSample {
@@ -53,6 +54,7 @@ interface Chain {
 	volume: GainNode;
 	panner: StereoPannerNode;
 	power: GainNode;
+	flicker(loss: number): void;
 }
 
 // Blends two pitches evenly as heard, which is by ratio
@@ -121,17 +123,12 @@ function createChain(context: AudioContext): Chain {
 	const limiter = context.createDynamicsCompressor(); // guards against loud peaks
 	limiter.threshold.value = -12;
 
-	source
-		.connect(band)
-		.connect(muffle)
-		.connect(volume)
-		.connect(panner)
-		.connect(power)
-		.connect(limiter)
-		.connect(context.destination);
+	source.connect(band).connect(muffle).connect(volume).connect(panner);
+	const flicker = connectTube(source, panner, power);
+	power.connect(limiter).connect(context.destination);
 	source.start();
 
-	return { context, noise, band, muffle, volume, panner, power };
+	return { context, noise, band, muffle, volume, panner, power, flicker };
 }
 
 // Moves the chain toward the given sound
@@ -281,6 +278,12 @@ export const Sound = {
 	update(sample: SoundSample | null, jolt: number) {
 		const on = live();
 		if (on) apply(on, shape(sample, jolt), on.context.currentTime);
+	},
+
+	flicker(loss: number) {
+		// A suspended chain must also release the buzz before the page resumes.
+		if (loss === 0) chain?.flicker(0);
+		else live()?.flicker(loss);
 	},
 
 	burst(duration: number) {

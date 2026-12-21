@@ -448,7 +448,7 @@ function start() {
 	syncPanels();
 	listen();
 	Sound.onChange = showSoundLabel;
-	Glitch.attach(root);
+	Glitch.attach(root, Sound.flicker);
 	resize();
 	loadFonts();
 	requestAnimationFrame(evolve);
