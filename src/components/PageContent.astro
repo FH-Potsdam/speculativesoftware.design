@@ -95,26 +95,9 @@ const textLengths = {
 		{sound.on}
 	</button>
 
-	{/* On phones the two words stand apart; see globals.css */}
-	<p class="row-text bar-text legal-part" data-item="privacy">
-		{legal.privacy}
-	</p>
-	<p class="row-text bar-text legal-part" data-item="imprint">
-		{legal.imprint}
-	</p>
-
-	{legal.href ? (
-		<a
-			class="row-text bar-text legal"
-			href={legal.href}
-			data-item="legal"
-			style={{ "--grid-col": legal.column }}
-		>
-			{legal.text}
-		</a>
-	) : (
-		<p class="row-text bar-text legal" data-item="legal" style={{ "--grid-col": legal.column }}>
-			{legal.text}
-		</p>
-	)}
+	<div class="row-text bar-text legal" data-item="legal" style={{ "--grid-col": legal.column }}>
+		{legal.links.map(({ href, text }) => (
+			<a href={href}>{text}</a>
+		))}
+	</div>
 </main>

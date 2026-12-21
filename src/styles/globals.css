@@ -271,47 +271,34 @@
 		font-size: var(--bar-size);
 	}
 
-	/* On phones each bar's text is centered, and the button fills the whole bar */
+	/* On phones the labels start at the left margin, and the menu buttons fill their bars */
 	.js[data-format="mobile"] .bar-text {
 		left: 0;
 		width: 100%;
 		margin-left: 0;
-		padding: 0;
-		text-align: center;
-		justify-content: center;
-	}
-
-	/* The words apart are for phones, the joined ones for the desktop */
-	.js[data-format="desktop"] .legal-part,
-	.js[data-format="mobile"] [data-item="legal"],
-	:root:not(.js) .legal-part {
-		display: none;
-	}
-
-	/* The last bar of phones: the address in the first column, privacy in the middle
-	   of the screen, imprint at the end of the last column */
-	.js[data-format="mobile"]
-		:is([data-item="address"], [data-item="privacy"], [data-item="imprint"]) {
-		width: auto;
+		padding: 0 var(--grid-margin);
 	}
 
 	.js[data-format="mobile"] [data-item="address"] {
-		left: var(--grid-margin);
+		width: auto;
 	}
 
-	.js[data-format="mobile"] [data-item="privacy"] {
-		left: 50%;
-		translate: -50% 0;
+	/* Desktop controls advertise their action before hover and invert individually */
+	.js[data-format="desktop"] button.bar-text {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
-	.js[data-format="mobile"] [data-item="imprint"] {
-		left: auto;
-		right: var(--grid-margin);
+	.js[data-format="desktop"] :is(button.bar-text, .legal a):focus-visible {
+		background: var(--white);
+		color: var(--blue);
 	}
 
-	.js .legal-part {
-		display: flex;
-		align-items: center;
+	@media (hover: hover) and (pointer: fine) {
+		.js[data-format="desktop"] :is(button.bar-text, .legal a):hover {
+			background: var(--white);
+			color: var(--blue);
+		}
 	}
 
 	/* The white bar of the noise switch on phones */
@@ -323,14 +310,9 @@
 		color: var(--white);
 	}
 
-	/* The blink of the noise switch (blink.ts). On the desktop only the text
-	   changes its color. */
-	.js .sound[data-blink] {
-		color: var(--blue);
-	}
-
-	.js .sound[data-blink][data-highlighted] {
-		color: var(--white);
+	/* The noise switch's hint highlights the label, not the desktop bar */
+	.js[data-format="desktop"] .sound[data-blink] {
+		text-decoration-thickness: 0.2em;
 	}
 
 	/* On phones the button fills its bar, so bar and text swap their colors */
@@ -501,14 +483,34 @@
 
 /* --- The bar with the links to the imprint and privacy policy --- */
 @layer page {
-	/* Centers the line in its row, as the buttons do */
-	.js .legal {
+	.legal {
 		display: flex;
-		align-items: center;
-		text-decoration: none;
+		gap: 0.5em;
 	}
 
-	.js a.legal:hover {
-		text-decoration: underline;
+	.js .legal {
+		pointer-events: none;
+	}
+
+	.js .legal a {
+		display: flex;
+		align-items: center;
+		pointer-events: auto;
+	}
+
+	/* The address stands at the left, with privacy in the middle and imprint at the right */
+	.js[data-format="mobile"] .legal {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0;
+	}
+
+	.js[data-format="mobile"] .legal a:first-child {
+		grid-column: 2;
+		justify-self: center;
+	}
+
+	.js[data-format="mobile"] .legal a:last-child {
+		justify-self: end;
 	}
 }

@@ -10,9 +10,7 @@ export type ItemName =
 	| "title"
 	| "subtitle"
 	| "sound"
-	| "legal"
-	| "privacy"
-	| "imprint";
+	| "legal";
 
 /** The running lines of the middle, which the script measures */
 export type TickerName = "date" | "title" | "subtitle";

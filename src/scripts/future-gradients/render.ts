@@ -29,9 +29,12 @@ function blueAt(opacity: number, alpha = 1) {
 // The row under the mouse or pen, or under a touching finger
 export const hoveredRow = () => (state.pointerY === null ? -1 : rowAt(state.pointerY));
 
-// A text row swaps its colors while hovered or while a text in it has the keyboard
-// focus. The hovered row is passed in, as it takes a search through all rows.
-const isHighlighted = (i: number, hovered: number) => hovered === i || focusedRow() === i;
+// Desktop menu labels highlight individually in CSS; the bar behind them stays blue.
+function isHighlighted(i: number, hovered: number) {
+	const name = state.slots[i]?.textRow?.name;
+	if (!state.isMobile && (name === "top" || name === "bottom")) return false;
+	return hovered === i || focusedRow() === i;
+}
 
 // 1 = colors fully inverted (at the moment of the click), 0 = original colors
 export function inversionLevel() {
@@ -200,8 +203,7 @@ export function redrawRow(i: number) {
 	drawOnTop(hovered);
 }
 
-// The horizontal line is shown everywhere. A text row under the cursor turns white,
-// so the blue line shows on it too.
+// The horizontal line follows the cross cursor.
 export function showHorizontalLine() {
 	view.crossH.toggleAttribute("data-visible", true);
 }

@@ -129,7 +129,7 @@ const mobileRows = (): TextRow[] => {
 			),
 			inverted: true,
 		},
-		row("address", ["address", "privacy", "imprint"], bottomTop, () => TEXT_ROW_UNITS),
+		row("address", ["address", "legal"], bottomTop, () => TEXT_ROW_UNITS),
 	];
 };
 

@@ -93,9 +93,9 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 			actions.toggleSound();
 			return;
 		}
+		if (target.closest("a")) return;
 		const text = target.closest<HTMLElement>(".row-text[data-item]");
-		// The privacy and imprint words will link to pages; they open no section
-		if (!text || text.matches(".legal-part")) return;
+		if (!text) return;
 		const row = rowOfItem(text.dataset.item as ItemName);
 		const section = text.dataset.section as SectionName | undefined;
 		// A section's button without a row (the exhibition's, on phones) opens it directly
