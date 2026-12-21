@@ -37,18 +37,14 @@ export interface Slot {
 	textRow?: TextRow;
 }
 
-/**
- * What part of a gradient row shows for the moment of a glitch's flash. from and
- * to are shares of the row's height, so the pieces of one row can belong to
- * several of the glitch's new rows.
- */
-export interface GlitchPiece {
-	from: number;
-	to: number;
-	/** Pure white (0) or pure blue (1) */
-	solid?: 0 | 1;
-	/** Drawn instead of the row's own gradient */
-	gradient?: Gradient;
+/** A displaced patch within a gradient row, in shares of the row's width and height. */
+export interface GlitchStrip {
+	left: number;
+	width: number;
+	top: number;
+	height: number;
+	shift: number;
+	block: number;
 }
 
 export type SectionName = "studio" | "exhibition" | "participants" | "address" | "swipe";
@@ -90,7 +86,7 @@ export const state = {
 	slots: [] as Slot[], // all rows with their positions while the sections are closed
 
 	rows: [] as Gradient[], // the random gradients, by row
-	looks: [] as (GlitchPiece[] | undefined)[], // by row, while a glitch flashes
+	strips: new Map<number, GlitchStrip>(), // by row, while a glitch is visible
 	scrolled: 0, // total distance scrolled, in screen widths, without limit in either direction
 
 	fontsLoaded: false, // texts are laid out only once the fonts have loaded

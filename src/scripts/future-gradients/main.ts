@@ -117,8 +117,7 @@ function setSections(open: (section: Section) => boolean) {
 
 // Clicking a text row inverts all gradient rows. The button of a section also
 // opens or closes it; a click anywhere outside of an open section closes it.
-// Clicking a gradient row gives it a new random gradient and, a moment later,
-// sets off a glitch.
+// Clicking a gradient row gives it a new random gradient.
 function activateRow(i: number, name?: SectionName) {
 	if (isTextRow(i)) {
 		state.invertedAt = performance.now();
@@ -127,7 +126,6 @@ function activateRow(i: number, name?: SectionName) {
 		if (!state.silent) Sound.burst(INVERT_FADE);
 	} else if (i >= 0) {
 		state.rows[i] = createGradient(state.scrolled);
-		Glitch.schedule();
 	}
 
 	// The button of a text opens its section. So does the blue of its row, except
@@ -209,6 +207,7 @@ function updateLayout(unitCount = state.unitCount) {
 }
 
 function resize() {
+	Glitch.clear();
 	const { canvas } = view;
 	canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
 	canvas.height = Math.round(canvas.clientHeight * devicePixelRatio);
@@ -250,11 +249,12 @@ function evolve(time: number) {
 	// Everything moves while sections open or colors return, and once more at the
 	// end, to draw where they come to rest. Otherwise only the gradient rows, and
 	// only if they have changed.
+	const glitchChanged = Glitch.advance(gap);
 	const moving = settling();
 	if (moving || state.settling) {
 		updateShifts();
 		drawAll();
-	} else if (seconds > 0 || state.scrolled !== state.drawnScrolled) {
+	} else if (glitchChanged || seconds > 0 || state.scrolled !== state.drawnScrolled) {
 		drawGradientRows();
 	}
 	state.settling = moving;
@@ -377,6 +377,20 @@ function listen() {
 	window.addEventListener("pointerup", release);
 	window.addEventListener("pointercancel", release);
 
+	window.addEventListener(
+		"click",
+		(event) => {
+			if ((!state.dragged || event.detail === 0) && Glitch.settle()) drawGradientRows();
+		},
+		{ capture: true },
+	);
+
+	const clearGlitch = () => {
+		if (Glitch.clear()) drawGradientRows();
+	};
+	document.addEventListener("visibilitychange", clearGlitch);
+	reducedMotion.addEventListener("change", clearGlitch);
+
 	canvas.addEventListener("click", (event) => {
 		if (state.dragged) return; // the end of a drag is not a click
 		const i = rowAt(event.clientY);
@@ -435,10 +449,7 @@ function start() {
 	syncPanels();
 	listen();
 	Sound.onChange = showSoundLabel;
-	Glitch.onChange = () => {
-		drawGradientRows();
-		updateSound();
-	};
+	Glitch.attach(root);
 	resize();
 	loadFonts();
 	requestAnimationFrame(evolve);

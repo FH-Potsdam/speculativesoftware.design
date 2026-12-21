@@ -226,7 +226,6 @@ export function pickUnitCount(height: number, cssHeight: number, remPixels: numb
 // equal height, as close to one unit as the space allows
 export function setUnitCount(count: number) {
 	state.unitCount = count;
-	state.looks = []; // a flash of a glitch refers to the old rows
 	const slots: Slot[] = [];
 	let y = 0;
 	const add = (units: number, row?: TextRow) => {
@@ -289,25 +288,6 @@ export const rowTop = (i: number) => unitY(state.slots[i]!.top + rowShift(i));
 
 export const rowBottom = (i: number) =>
 	unitY(state.slots[i]!.top + rowShift(i) + state.slots[i]!.units);
-
-// The runs of gradient rows that a glitch may divide anew without moving a text
-// row. The single rows between the menu bars of phones make
-// no run, and from the first bar at the bottom down, around the bar of lines, all
-// rows keep their height.
-export function resizableRuns() {
-	const runs: number[][] = [];
-	let run: number[] = [];
-	const bottomBar = rowOfItem("sound"); // the first bar at the bottom in both formats
-	for (let i = 0; i <= bottomBar; i++) {
-		if (!isTextRow(i)) {
-			run.push(i);
-			continue;
-		}
-		if (run.length > 1) runs.push(run);
-		run = [];
-	}
-	return runs;
-}
 
 // Unit at which a section starts: right below its row, or where it ends if it
 // opens upward

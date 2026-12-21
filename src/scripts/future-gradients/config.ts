@@ -83,8 +83,8 @@ export const DARK_BOOST = 0.9; // extra loudness for low pitches, which sound qu
 export const STEREO = 0.8; // how far the sound moves to the left and right
 export const NEUTRAL = { frequency: 1100, q: SOFT, volume: 0.14, pan: 0 }; // away from gradients: pitch in hertz, narrowness, loudness, left (-1) to right (1)
 
-// Burst of distorted noise when a text row is clicked and with each flash of a
-// glitch. Every burst draws new values from these ranges, [least, most].
+// Burst of distorted noise when a text row is clicked.
+// Every burst draws values from these ranges, [least, most].
 export const BURST_VOLUME = 0.3; // loudness, the same for all
 export const BURST_PITCH = [40, 260] as const; // pitch at the start, in hertz...
 export const BURST_FALL = [0.25, 1.8] as const; // ...and the share of it at the end: below 1 it falls
@@ -107,23 +107,26 @@ export const BLINK_EVERY = 5; // seconds from the start of one run to the next
 export const BLINK_LENGTH = 1; // seconds a run takes...
 export const BLINK_COUNT = 3; // ...and the blinks in it
 
-// Glitch after a click on a gradient row. Times in seconds, [least, most].
-export const GLITCH_DELAY = [1, 3] as const; // from the click to the start
-export const GLITCH_DURATION = [0.2, 3] as const; // how long it lasts
-export const GLITCH_FLASH = [0.04, 0.16] as const; // one flash
-export const GLITCH_GAP = [0.04, 0.14] as const; // between the flashes of a stutter
-export const GLITCH_PAUSE = [0.3, 0.8] as const; // a longer hesitation...
-export const GLITCH_PAUSE_CHANCE = 0.25; // ...and how often it comes
-// Faster flashing of large areas can set off seizures in people with
-// photosensitive epilepsy. Accessibility guidelines (WCAG 2.3.1) allow three
-// flashes in any one second.
-export const GLITCH_MAX_FLASHES = 3;
-export const GLITCH_MIN_SHARE = 0.1; // fewest gradient rows a glitch hits, as a share of all
-export const GLITCH_MISS = 0.2; // chance that a row misses a flash
-// The third glitch divides the large fields of rows anew with every flash
-export const GLITCH_MIN_PART = 0.5; // smallest part of a field that is divided
-export const GLITCH_FEWER = [0.15, 0.6] as const; // it gets this share of its rows...
-export const GLITCH_MORE = [1.6, 2.6] as const; // ...or this many times as many
+// Visual glitches. Ranges are [least, most].
+export const GLITCH_INTERVAL = [4, 8] as const; // seconds between bursts at the edge
+export const GLITCH_DURATION = [0.28, 0.55] as const; // seconds a burst lasts
+export const GLITCH_CALM = 3; // seconds without glitches after a click or tap, before the next interval
+export const GLITCH_CENTER_RATE = 2.25; // interval countdown speed at the center, as a multiple of the edge speed
+export const GLITCH_ROWS = [5, 9] as const; // affected gradient rows in a burst at the edge
+export const GLITCH_ROW_BOOST = 1.8; // row count multiplier at the center
+export const GLITCH_ROW_FIELD = 0.36; // furthest band from the middle, as a share of stage height
+export const GLITCH_STRIP_HEIGHT = [0.35, 0.95] as const; // share of one gradient row's height
+export const GLITCH_STRIP_WIDTH = [0.16, 0.4] as const; // share of stage width
+export const GLITCH_STRIP_SHIFT = [0.08, 0.22] as const; // sideways displacement as a share of stage width
+export const GLITCH_BLOCK_WIDTH = [0.01, 0.05] as const; // pixel block width as a share of stage width
+export const GLITCH_CENTER_STRENGTH = 1.8; // multiplier for displacement, block width and skew at the center
+export const GLITCH_TYPE_SKEW = [18, 30] as const; // degrees of horizontal shear at the edge
+export const GLITCH_TYPE_HEIGHT = [0.46, 0.78] as const; // vertical scale of glitched letters
+export const GLITCH_TYPE_FEATURES = {
+	date: ["ss01", "ss02", "ss09"],
+	title: ["ss08"], // alternate separator
+	subtitle: ["ss01", "ss02", "ss03"],
+} as const; // Geist Mono stylistic sets that affect each line
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column

@@ -413,6 +413,11 @@
 		white-space: pre;
 	}
 
+	.js .ticker[data-glitch] .ticker__item {
+		font-feature-settings: var(--glitch-feature);
+		transform: skewX(var(--glitch-skew)) scaleY(var(--glitch-height));
+	}
+
 	/* The dot between the end of the line and its start, from PageContent.astro */
 	.js .ticker__item::after {
 		content: attr(data-separator);

@@ -17,7 +17,7 @@ import {
 	sectionStart,
 	unitY,
 } from "./layout";
-import { pixelScale, secondsSince, state, view, type Section } from "./state";
+import { pixelScale, secondsSince, state, view, type GlitchStrip, type Section } from "./state";
 import { focusedRow, highlightRow, placeText } from "./text-layer";
 
 // Blue at the given opacity over white: only the red and green channels change
@@ -50,11 +50,7 @@ const invert = (strength: number, level: number) => strength + level * (1 - 2 * 
 
 /** Strength of the blue a gradient row shows at a horizontal position (share of the screen width) */
 export function shownStrength(i: number, x: number, hovered: number) {
-	// While a glitch divides the row, what lies across its middle counts
-	const piece = state.looks[i]?.find(({ to }) => to >= 0.5);
-	if (piece?.solid !== undefined) return piece.solid; // white or blue, hovered or not
-	const row = piece?.gradient ?? state.rows[i]!;
-	return invert(strengthAt(row, x, state.scrolled), rowInversion(i, hovered));
+	return invert(strengthAt(state.rows[i]!, x, state.scrolled), rowInversion(i, hovered));
 }
 
 // Blue behind a text row, white while it is highlighted; an inverted row the other way round
@@ -113,8 +109,25 @@ function paintGradient(row: Gradient, top: number, height: number, level: number
 	}
 }
 
-function drawRow(i: number, hovered: number) {
+// A sideways copy of the gradient sampled in coarse blocks, confined to its strip.
+function paintStrip(row: Gradient, strip: GlitchStrip, top: number, height: number, level: number) {
 	const { canvas, ctx } = view;
+	const y = Math.round(top + strip.top * height);
+	const bottom = Math.round(top + (strip.top + strip.height) * height);
+	const start = Math.round(strip.left * canvas.width);
+	const end = Math.round((strip.left + strip.width) * canvas.width);
+	const block = Math.max(1, Math.round(strip.block * canvas.width));
+	for (let left = start; left < end; left += block) {
+		const right = Math.min(end, left + block);
+		const source = Math.max(0, Math.min(1, (left + right) / (2 * canvas.width) - strip.shift));
+		const shade = strengthAt(row, source, state.scrolled);
+		ctx.fillStyle = blueAt(invert(shade, level));
+		ctx.fillRect(left, y, right - left, bottom - y);
+	}
+}
+
+function drawRow(i: number, hovered: number) {
+	const { canvas } = view;
 	const row = state.rows[i];
 	const top = rowTop(i);
 	const bottom = rowBottom(i);
@@ -128,21 +141,9 @@ function drawRow(i: number, hovered: number) {
 	}
 
 	const level = rowInversion(i, hovered);
-	const pieces = state.looks[i];
-	if (!pieces) {
-		paintGradient(row, top, height, level);
-		return;
-	}
-	// A glitch: the row shows one or several pieces instead
-	for (const { from, to, solid, gradient } of pieces) {
-		const y = Math.round(top + from * height);
-		const pieceHeight = Math.round(top + to * height) - y;
-		if (solid === undefined) paintGradient(gradient ?? row, y, pieceHeight, level);
-		else {
-			ctx.fillStyle = blueAt(solid);
-			ctx.fillRect(0, y, canvas.width, pieceHeight);
-		}
-	}
+	paintGradient(row, top, height, level);
+	const strip = state.strips.get(i);
+	if (strip) paintStrip(row, strip, top, height, level);
 }
 
 // The line bar is fixed to the screen and lies on top of the rows. Each line
