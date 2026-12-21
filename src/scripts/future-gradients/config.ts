@@ -122,11 +122,8 @@ export const GLITCH_BLOCK_WIDTH = [0.01, 0.05] as const; // pixel block width as
 export const GLITCH_CENTER_STRENGTH = 1.8; // multiplier for displacement, block width and skew at the center
 export const GLITCH_TYPE_SKEW = [18, 30] as const; // degrees of horizontal shear at the edge
 export const GLITCH_TYPE_HEIGHT = [0.46, 0.78] as const; // vertical scale of glitched letters
-export const GLITCH_TYPE_FEATURES = {
-	date: ["ss01", "ss02", "ss09"],
-	title: ["ss08"], // alternate separator
-	subtitle: ["ss01", "ss02", "ss03"],
-} as const; // Geist Mono stylistic sets that affect each line
+export const GLITCH_TYPE_WEIGHT = [200, 800] as const; // Monaspace Argon's thin and heavy weights
+export const GLITCH_TYPE_SLANT = -11; // degrees of italic slant in Monaspace Argon
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column

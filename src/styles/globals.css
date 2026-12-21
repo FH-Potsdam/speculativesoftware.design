@@ -119,7 +119,7 @@
 		--body-size: 0.975rem;
 		--line-units: 2.04; /* height of a line in the information section, in units */
 		--phone-line-units: 2.244; /* the same on phones: 10% more */
-		--mono-advance: 0.6; /* width of a character of Geist Mono, in font sizes */
+		--mono-advance: 0.62; /* width of a character of Monaspace Argon, in font sizes */
 		--display-advance: 0.56; /* average width of a character of BDO Grotesk, in font sizes */
 		--small-ticker-scale: 1; /* size of the dates and the subtitle on the desktop, compared with the menu bars' text */
 		--ticker-speed: 1; /* distance all running lines move per second, in sizes of the title's font */
@@ -375,14 +375,13 @@
 		left: 0;
 		width: 100%;
 		overflow-x: clip;
-		/* Follows the screen width: "Fork the Future" spans about half of it. Its
-		   letters are 8.84 font sizes wide in Geist Mono: 0.5 / 8.84 = 5.66vw. */
-		font-size: 5.66vw;
+		/* At 15 characters, the title spans about half the screen. */
+		font-size: calc(3.33vw / var(--mono-advance));
 	}
 
-	/* ...relatively larger on a narrow screen: about 80% (0.8 / 8.84 = 9.05vw) */
+	/* On a narrow screen the title spans about 80%. */
 	.js[data-format="mobile"] .ticker {
-		font-size: 9.05vw;
+		font-size: calc(5.33vw / var(--mono-advance));
 	}
 
 	/* The dates and the subtitle: small bars above and below the title */
@@ -391,10 +390,8 @@
 		font-size: var(--small-ticker-size);
 	}
 
-	/* The line with some space above and below: the letters of Geist Mono reach
-	   0.89 font sizes from the top of the capitals to the bottom of the "g", plus
-	   0.15 above and below. Its height is the height of the middle row, which the
-	   script reads to lay out the rows. */
+	/* The track leaves room above the capitals and below the descenders. Its
+	   height is the height of the middle row, which the script uses to lay out the rows. */
 	.js .ticker__track {
 		display: flex;
 		align-items: center;
@@ -414,7 +411,7 @@
 	}
 
 	.js .ticker[data-glitch] .ticker__item {
-		font-feature-settings: var(--glitch-feature);
+		font-variation-settings: var(--glitch-axes);
 		transform: skewX(var(--glitch-skew)) scaleY(var(--glitch-height));
 	}
 

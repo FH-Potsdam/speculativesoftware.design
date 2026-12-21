@@ -14,13 +14,14 @@ import {
 	GLITCH_STRIP_HEIGHT,
 	GLITCH_STRIP_SHIFT,
 	GLITCH_STRIP_WIDTH,
-	GLITCH_TYPE_FEATURES,
 	GLITCH_TYPE_HEIGHT,
 	GLITCH_TYPE_SKEW,
+	GLITCH_TYPE_SLANT,
+	GLITCH_TYPE_WEIGHT,
 } from "./config";
 import { reducedMotion } from "./media";
 import { between, pick } from "./random";
-import { state, view, type TickerName } from "./state";
+import { state, view } from "./state";
 
 let tickers: HTMLElement[] = [];
 let active: HTMLElement | null = null;
@@ -65,7 +66,7 @@ function tearRows(near: number, strength: number) {
 function clear() {
 	if (!active) return false;
 	active.removeAttribute("data-glitch");
-	active.style.removeProperty("--glitch-feature");
+	active.style.removeProperty("--glitch-axes");
 	active.style.removeProperty("--glitch-skew");
 	active.style.removeProperty("--glitch-height");
 	active = null;
@@ -98,8 +99,10 @@ export const Glitch = {
 		const strength = amplify(GLITCH_CENTER_STRENGTH, near);
 		tearRows(near, strength);
 		active = pick(tickers);
-		const feature = pick(GLITCH_TYPE_FEATURES[active.dataset.item as TickerName]);
-		active.style.setProperty("--glitch-feature", `"${feature}"`);
+		active.style.setProperty(
+			"--glitch-axes",
+			`"wght" ${pick(GLITCH_TYPE_WEIGHT)}, "slnt" ${GLITCH_TYPE_SLANT}`,
+		);
 		active.style.setProperty(
 			"--glitch-skew",
 			`${direction() * between(GLITCH_TYPE_SKEW) * strength}deg`,

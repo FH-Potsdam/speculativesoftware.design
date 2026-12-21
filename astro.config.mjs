@@ -30,14 +30,14 @@ export default defineConfig({
 		},
 		{
 			provider: fontProviders.local(),
-			name: "Geist Mono",
+			name: "Monaspace Argon",
 			cssVariable: "--font-mono",
 			fallbacks: ["monospace"],
 			options: {
 				variants: [
 					{
-						src: ["./src/assets/fonts/GeistMono-Regular.woff2"],
-						weight: 400,
+						src: ["./src/assets/fonts/monaspace-argon-variable.woff2"],
+						weight: "200 800",
 						style: "normal",
 					},
 				],

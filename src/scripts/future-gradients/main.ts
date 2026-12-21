@@ -420,8 +420,7 @@ function loadFonts() {
 	const family = (name: string) => styles.getPropertyValue(name).trim();
 	const fonts = [`600 1em ${family("--font-display")}`, `400 1em ${family("--font-mono")}`];
 	// The texts are shown once their fonts have loaded, so that they do not change
-	// size in front of the visitor. A font that fails to load leaves its fallback,
-	// which the sizes in globals.css (fitted to Geist Mono) fit only roughly.
+	// size in front of the visitor. If a font does not load, use its fallback.
 	void Promise.allSettled(fonts.map((font) => document.fonts.load(font))).then(() => {
 		state.fontsLoaded = true;
 		updateLayout();
