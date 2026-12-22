@@ -18,7 +18,7 @@ import {
 	GLITCH_TEAR_BLOCK,
 	GLITCH_TEAR_ROWS,
 	GLITCH_TEAR_WIDTH,
-	GLITCH_TITLE_LETTERS,
+	GLITCH_TICKER_LETTERS,
 	GLITCH_TITLE_SHIFT,
 	GLITCH_TUBE_BREAK,
 	GLITCH_TUBE_FLICKER,
@@ -93,17 +93,22 @@ function resetLetters() {
 	shifted.length = 0;
 }
 
-function shiftTitle(left: number, right: number) {
-	const letters = [...root.querySelectorAll<HTMLElement>(".ticker__letter")].filter((letter) => {
-		const bounds = letter.getBoundingClientRect();
-		return bounds.left >= left && bounds.right <= right;
-	});
+function shiftLetters(left: number, right: number) {
 	resetLetters();
-	while (letters.length && shifted.length < GLITCH_TITLE_LETTERS) {
-		const index = Math.floor(Math.random() * letters.length);
-		const letter = letters.splice(index, 1)[0]!;
-		letter.style.top = `${direction() * pick(GLITCH_TITLE_SHIFT)}px`;
-		shifted.push(letter);
+	const title = root.querySelector<HTMLElement>('[data-item="title"]')!;
+	const titleSize = parseFloat(getComputedStyle(title).fontSize);
+	for (const line of root.querySelectorAll(".ticker")) {
+		const letters = [...line.querySelectorAll<HTMLElement>(".ticker__letter")].filter((letter) => {
+			const bounds = letter.getBoundingClientRect();
+			return bounds.left >= left && bounds.right <= right;
+		});
+		for (let i = 0; i < GLITCH_TICKER_LETTERS && letters.length; i++) {
+			const index = Math.floor(Math.random() * letters.length);
+			shifted.push(letters.splice(index, 1)[0]!);
+		}
+	}
+	for (const letter of shifted) {
+		letter.style.top = `${(direction() * pick(GLITCH_TITLE_SHIFT)) / titleSize}em`;
 	}
 }
 
@@ -111,7 +116,7 @@ function shiftTitle(left: number, right: number) {
 function tearCenter(near: number) {
 	const width = between(GLITCH_TEAR_WIDTH);
 	const left = between([0, 1 - width]);
-	shiftTitle(left * window.innerWidth, (left + width) * window.innerWidth);
+	shiftLetters(left * window.innerWidth, (left + width) * window.innerWidth);
 	root.style.setProperty("--tear-left", `${left * 100}%`);
 	root.style.setProperty("--tear-right", `${(left + width) * 100}%`);
 

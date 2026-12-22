@@ -227,7 +227,8 @@
 
 	/* --- Text on the rows --- */
 
-	.js .content__heading {
+	.js .content__heading,
+	.ticker__text {
 		position: absolute;
 		width: 1px;
 		height: 1px;

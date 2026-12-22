@@ -85,13 +85,12 @@ const textLengths = {
 			data-item={id}
 			aria-hidden={decorative ? "true" : undefined}
 		>
-			<span class="ticker__track" data-ticker-track>
+			{!decorative && <span class="ticker__text">{text}</span>}
+			<span class="ticker__track" data-ticker-track aria-hidden="true">
 				<span class="ticker__item" data-separator={separator}>
-					{id === "title"
-						? Array.from(text, (letter) =>
-								letter === " " ? letter : <span class="ticker__letter">{letter}</span>,
-							)
-						: text}
+					{Array.from(text, (letter) =>
+						letter === " " ? letter : <span class="ticker__letter">{letter}</span>,
+					)}
 				</span>
 			</span>
 		</p>
