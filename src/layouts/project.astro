@@ -26,7 +26,12 @@ const AuthorTag = title ? "p" : "h1";
 	article={{ title: shareTitle, authorUrl: url, keywords, image: splashImage }}
 >
 	<main class="content">
-		<a href="/">{exhibition.title}</a>
+		<a href="/">
+			<span class="arrow" aria-hidden="true">
+				&lt;~
+			</span>{" "}
+			{exhibition.title}
+		</a>
 		<article>
 			{title && <h1>{title}</h1>}
 			<AuthorTag>{url ? <Link href={url}>{author}</Link> : author}</AuthorTag>
@@ -57,5 +62,11 @@ const AuthorTag = title ? "p" : "h1";
 
 	article :global(pre) {
 		overflow-x: auto;
+	}
+
+	span.arrow {
+		font-family: var(--font-mono);
+		font-feature-settings: "ss03";
+		font-size: 0.8em;
 	}
 </style>
