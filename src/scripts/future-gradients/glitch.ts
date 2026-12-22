@@ -90,6 +90,25 @@ function tearRows(near: number) {
 	}
 }
 
+// Scrolling pauses for the burst, so each letter keeps its horizontal position across cuts.
+function measureLetters() {
+	const lines = [...root.querySelectorAll(".ticker__track")].map((track) => {
+		const origin = track.getBoundingClientRect().left;
+		return [...track.querySelectorAll<HTMLElement>(".ticker__letter")].flatMap((letter) => {
+			const { left, right } = letter.getBoundingClientRect();
+			return right > 0 && left < window.innerWidth ? [{ letter, left, right, origin }] : [];
+		});
+	});
+	for (const line of lines) {
+		for (const { letter, left, origin } of line) {
+			letter.style.setProperty("--tear-x", `${-left}px`);
+			letter.style.setProperty("--tube-x", `${origin - left}px`);
+		}
+	}
+	return lines;
+}
+
+let lines: ReturnType<typeof measureLetters> = [];
 const shifted: HTMLElement[] = [];
 
 function resetLetters() {
@@ -101,14 +120,11 @@ function shiftLetters(left: number, right: number) {
 	resetLetters();
 	const title = root.querySelector<HTMLElement>('[data-item="title"]')!;
 	const titleSize = parseFloat(getComputedStyle(title).fontSize);
-	for (const line of root.querySelectorAll(".ticker")) {
-		const letters = [...line.querySelectorAll<HTMLElement>(".ticker__letter")].filter((letter) => {
-			const bounds = letter.getBoundingClientRect();
-			return bounds.left >= left && bounds.right <= right;
-		});
+	for (const line of lines) {
+		const letters = line.filter((bounds) => bounds.left >= left && bounds.right <= right);
 		for (let i = 0; i < GLITCH_TICKER_LETTERS && letters.length; i++) {
 			const index = Math.floor(Math.random() * letters.length);
-			shifted.push(letters.splice(index, 1)[0]!);
+			shifted.push(letters.splice(index, 1)[0]!.letter);
 		}
 	}
 	for (const letter of shifted) {
@@ -180,6 +196,11 @@ function clear() {
 	if (!root.hasAttribute("data-glitch")) return false;
 	root.removeAttribute("data-glitch");
 	resetLetters();
+	for (const { letter } of lines.flat()) {
+		letter.style.removeProperty("--tear-x");
+		letter.style.removeProperty("--tube-x");
+	}
+	lines = [];
 	root.style.removeProperty("--tear-left");
 	root.style.removeProperty("--tear-right");
 	for (const name of ["light", "weight", "break", "gap", "length", "spacing"]) {
@@ -226,6 +247,7 @@ export const Glitch = {
 		remaining = between(GLITCH_DURATION);
 		cutsLeft = GLITCH_TUBE_FLICKER.length;
 		cutDuration = remaining / cutsLeft;
+		lines = measureLetters();
 		root.style.setProperty("--tube-break", `${between(GLITCH_TUBE_BREAK)}%`);
 		root.style.setProperty("--tube-gap", `${GLITCH_TUBE_GAP}em`);
 		root.style.setProperty("--tube-length", `${between(GLITCH_TUBE_LENGTH)}ch`);

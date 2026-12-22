@@ -411,36 +411,37 @@
 		white-space: pre;
 	}
 
-	.js .content[data-glitch] .ticker__letter {
-		position: relative;
-	}
-
-	/* All three lines lose power between the same horizontal limits as the canvas tear. */
-	.js .content[data-glitch] .ticker {
-		--dim: rgb(0 0 0 / var(--tube-light));
-		mask-image: linear-gradient(
-			to right,
-			var(--white) var(--tear-left),
-			var(--dim) var(--tear-left) var(--tear-right),
-			var(--white) var(--tear-right)
-		);
-	}
-
-	/* The mask moves with the letters, so the same broken strokes flicker in place. */
 	.js .content[data-glitch] .ticker__track {
 		font-variation-settings: "wght" var(--tube-weight);
+	}
+
+	/* Mask each letter so it can leave its row. The tear follows the viewport, the gaps the track. */
+	.js .content[data-glitch] .ticker__letter {
+		position: relative;
+		--dim: rgb(0 0 0 / var(--tube-light));
 		mask-image:
-			repeating-linear-gradient(
+			linear-gradient(
 				to right,
-				var(--dim) 0 var(--tube-length),
-				var(--white) var(--tube-length) var(--tube-spacing)
+				var(--white) var(--tear-left),
+				var(--dim) var(--tear-left) var(--tear-right),
+				var(--white) var(--tear-right)
 			),
+			linear-gradient(to right, var(--dim) var(--tube-length), var(--white) var(--tube-length)),
 			linear-gradient(
 				to bottom,
 				var(--white) var(--tube-break),
 				var(--dim) var(--tube-break) calc(var(--tube-break) + var(--tube-gap)),
 				var(--white) calc(var(--tube-break) + var(--tube-gap))
 			);
+		mask-size:
+			100vw 100%,
+			var(--tube-spacing) 100%,
+			100% 100%;
+		mask-position:
+			var(--tear-x, 0px) 0,
+			var(--tube-x, 0px) 0,
+			0 0;
+		mask-repeat: no-repeat, repeat-x, no-repeat;
 		mask-composite: intersect;
 	}
 
