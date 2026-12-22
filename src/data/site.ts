@@ -1,5 +1,5 @@
-// All texts and facts of the website. The page, its metadata, /llms.txt and
-// /sitemap.xml are built from this file.
+// Exhibition texts and facts. Participant names and projects live in src/content/projects.
+// Texts here may contain links in the form [text](url), and nothing else from Markdown.
 
 const name = "Fork the Future";
 const subtitle = "Speculating with Software";
@@ -51,29 +51,25 @@ export const soundSwitch = {
 export const participants = {
 	/** Label of their section in the top row */
 	label: "Participants",
-	names: [
-		"Fabian Ehmel",
-		"Fabian Morón Zirfas",
-		"Fereshteh Rahimi",
-		"Katharina Michnik",
-		"Nela Šuica",
-		"Sena Ezer",
-		"Shashank Patel",
-		"Victor G. Porras",
-	],
+	projectLink: "View project",
 };
 
 /** The bar at the bottom. It does not open a section. */
-export const legal = {
-	text: "Privacy｜Imprint",
-	/** The same two words apart, as phones show them: center and right in the bottom bar */
-	privacy: "Privacy",
-	imprint: "Imprint",
-	// TODO: the address of the page it will link to. Without one, the bar is plain text.
-	href: undefined as string | undefined,
-};
+export const legal = [
+	{ text: "Privacy", href: "https://www.fh-potsdam.de/datenschutz" },
+	{ text: "Imprint", href: "https://www.fh-potsdam.de/impressum" },
+];
 
 const { dates, venue } = exhibition;
+
+export const imageComparison = {
+	title: "Bitmap comparison",
+	choose: "Choose an image",
+	hint: "The image stays in this browser.",
+	error: "Cannot display this image. Choose a different file.",
+	original: "Original",
+	methods: { threshold: "Threshold", bayer: "Bayer 4 × 4", floyd: "Floyd–Steinberg" },
+};
 
 export const site = {
 	name: exhibition.name,

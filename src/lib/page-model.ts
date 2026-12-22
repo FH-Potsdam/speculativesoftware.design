@@ -1,4 +1,6 @@
+import { getCollection } from "astro:content";
 import { exhibition, legal, participants, soundSwitch, studio } from "../data/site";
+import type { TextPart } from "./rich-text";
 
 // The description of the page that the HTML (PageContent.astro) is built from.
 // The script (src/scripts/future-gradients) reads the rows from that HTML and
@@ -16,7 +18,7 @@ export interface PageSection {
 	/** How far to the right its lines may run */
 	lastColumn: number;
 	/** Lines of the information section, as paragraphs of lines */
-	paragraphs: string[][];
+	paragraphs: TextPart[][];
 	/** A second copy of a text, without a button: phones open it at the bottom when scrolling or swiping */
 	repeat?: boolean;
 }
@@ -38,14 +40,18 @@ export interface PageModel {
 	tickers: PageTicker[];
 	/** Labels of the sound switch while the sound is off and on; the script swaps them */
 	sound: typeof soundSwitch;
-	/** The bar at the bottom; a link once it has an address */
-	legal: typeof legal & { column: number };
+	/** The links in the bottom bar and their starting column */
+	legal: { links: typeof legal; column: number };
 }
 
 /** Splits a text into paragraphs at "\n\n" and into lines at "\n" */
 const toParagraphs = (text: string) => text.split("\n\n").map((p) => p.split("\n"));
 
-export function homeModel(): PageModel {
+export async function homeModel(): Promise<PageModel> {
+	const projects = await getCollection("projects");
+	const participantLinks = projects
+		.sort((a, b) => a.data.author.localeCompare(b.data.author, "en"))
+		.map(({ id, data }) => ({ text: data.author, href: `/participants/${id}/` }));
 	const { name, street, postalCode, city } = exhibition.venue;
 	const address = [name, street, `${postalCode} ${city}`];
 
@@ -57,7 +63,7 @@ export function homeModel(): PageModel {
 				label: participants.label,
 				column: 1,
 				lastColumn: 2,
-				paragraphs: [participants.names],
+				paragraphs: [participantLinks],
 			},
 			{
 				id: "exhibition",
@@ -95,6 +101,6 @@ export function homeModel(): PageModel {
 			{ id: "subtitle", text: exhibition.subtitle, decorative: true },
 		],
 		sound: soundSwitch,
-		legal: { ...legal, column: 8 },
+		legal: { links: legal, column: 8 },
 	};
 }

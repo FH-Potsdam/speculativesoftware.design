@@ -1,3 +1,5 @@
+/* ABOUTME: Shares the reset, type, colors and focus styles across the site. */
+/* ABOUTME: Sets the reading width and spacing for static content. */
 /* reset.css derived from https://www.joshwcomeau.com/css/custom-css-reset/ */
 /* on using layers in reset https://www.mayank.co/blog/css-reset-layer */
 @layer reset, base, page;
@@ -21,9 +23,6 @@
 		text-rendering: optimizeLegibility;
 		-webkit-text-size-adjust: 100%;
 	}
-	canvas {
-		display: block;
-	}
 	button {
 		padding: 0;
 		border: 0;
@@ -44,6 +43,16 @@
 		--blue: #0000ff;
 		--white: #ffffff;
 		--cross-width: 2px;
+		/* Body text in rem follows the visitor's default font size. */
+		--body-size: 0.975rem;
+		--page-padding: 1.5rem; /* inset around the reading column */
+		--reading-width: 39rem; /* maximum width of prose */
+		/* Grid of the desktop format: 12 columns */
+		--grid-gutter: 40px;
+		--grid-margin: 4px; /* GRID_MARGIN in config.ts holds the same value */
+		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+		/* n columns are n column widths and the n - 1 gutters between them */
+		--column-step: calc(var(--col-width) + var(--grid-gutter));
 	}
 	html,
 	body {
@@ -53,9 +62,17 @@
 		background-color: var(--white);
 		color: var(--blue);
 		font-family: var(--font-display);
+		font-size: var(--body-size);
 		font-weight: 600;
-		/* Keeps the fallback font the size of BDO Grotesk while it loads */
+		/* Keeps the fallback font the size of Mona Sans while it loads */
 		font-size-adjust: from-font;
+	}
+	pre,
+	code {
+		font-family: var(--font-mono);
+		font-size: inherit;
+		/* Argon's capitals match Mona Sans without adjusting for its smaller x-height. */
+		font-size-adjust: none;
 	}
 	a {
 		color: inherit;
@@ -67,448 +84,11 @@
 	}
 }
 
-/* Without JavaScript (or with forced colors): the content as a plain, readable page.
-   Selectors are written out instead of nested, so that older browsers also get it. */
 @layer page {
-	:root:not(.js) .stage {
-		display: none;
-	}
-
 	:root:not(.js) .content {
 		display: grid;
 		gap: 2rem;
-		max-width: 42rem;
-		padding: 1.5rem;
-	}
-
-	:root:not(.js) .content__heading {
-		font-size: 2rem;
-		line-height: 1.1;
-	}
-
-	:root:not(.js) .item {
-		display: grid;
-		gap: 0.75rem;
-	}
-
-	:root:not(.js) .item__heading {
-		font-size: 1.25rem;
-		line-height: 1.2;
-	}
-
-	:root:not(.js) .panel,
-	:root:not(.js) .panel__column {
-		display: grid;
-		gap: 0.75rem;
-	}
-
-	:root:not(.js) .legal,
-	:root:not(.js) .ticker {
-		justify-self: start;
-	}
-}
-
-/* With JavaScript: the canvas paints the rows, and the text lies on them */
-@layer page {
-	:root {
-		/* Grid of the desktop format: 12 columns */
-		--grid-gutter: 40px;
-		--grid-margin: 4px; /* GRID_MARGIN in config.ts holds the same value */
-		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
-		/* Text of the information sections, in rem to follow the visitor's default font size */
-		--body-size: 0.975rem;
-		--line-units: 2.04; /* height of a line in the information section, in units */
-		--phone-line-units: 2.244; /* the same on phones: 10% more */
-		--mono-advance: 0.6; /* width of a character of Geist Mono, in font sizes */
-		--display-advance: 0.56; /* average width of a character of BDO Grotesk, in font sizes */
-		--small-ticker-scale: 1; /* size of the dates and the subtitle on the desktop, compared with the menu bars' text */
-		--ticker-speed: 1; /* distance all running lines move per second, in sizes of the title's font */
-		--phone-ticker-speed: 1.2; /* the same on phones: 20% faster */
-		/* How fast each running line goes compared with that speed */
-		--date-speed: 0.8075;
-		--title-speed: 1.265;
-		--subtitle-speed: 1;
-		--focus-room: 3px; /* room for the focus outline around a top row's text, without moving it */
-		--section-padding: 2; /* space before the first and after the last line, in units */
-		/* --unit is set by text-layer.ts */
-	}
-
-	/* The texts of the menu bars have the size of the body text, smaller where the
-	   studio's title would not fit its columns. PageContent.astro gives its
-	   characters (--studio-chars) and its columns (--studio-cols). */
-	.js .content {
-		/* Lies over the canvas; clicks between the texts reach it */
-		position: fixed;
-		z-index: 1;
-		inset: 0;
-		pointer-events: none;
-
-		/* n columns are n column widths and the n - 1 gutters between them */
-		--column-step: calc(var(--col-width) + var(--grid-gutter));
-		--bar-size: min(
-			var(--body-size),
-			(var(--studio-cols) * var(--column-step) - var(--grid-gutter)) /
-				(var(--studio-chars) * var(--display-advance))
-		);
-		--small-ticker-size: calc(var(--bar-size) * var(--small-ticker-scale));
-	}
-
-	/* On phones each text has a row of its own and the whole width. The running
-	   lines go faster, and the dates and the subtitle are as large as the menu bars. */
-	.js[data-format="mobile"] .content {
-		--bar-size: min(
-			var(--body-size),
-			(100vw - 2 * var(--grid-margin)) / (var(--studio-chars) * var(--display-advance))
-		);
-		--small-ticker-size: var(--bar-size);
-		--ticker-speed: var(--phone-ticker-speed);
-		--line-units: var(--phone-line-units);
-	}
-
-	.js,
-	.js body {
-		overflow: hidden;
-		overscroll-behavior: none;
-		-webkit-user-select: none;
-		user-select: none; /* dragging scrolls the rows instead of selecting */
-	}
-
-	.js .stage {
-		position: fixed;
-		inset: 0;
-	}
-
-	.stage__canvas {
-		width: 100vw;
-		height: 100dvh; /* what a phone shows between the browser's bars */
-		touch-action: pinch-zoom; /* dragging scrolls the rows; zooming still works */
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	/* Cross cursor */
-	.stage__cross {
-		position: fixed;
-		z-index: 2;
-		top: 0;
-		left: 0;
-		background: var(--blue);
-		pointer-events: none;
-		visibility: hidden;
-	}
-
-	/* Shown while a mouse or pen is on the page; the horizontal line not over text rows */
-	.stage__cross[data-visible] {
-		visibility: visible;
-	}
-
-	.stage__cross--h {
-		width: 100vw;
-		height: var(--cross-width);
-		margin-top: calc(var(--cross-width) / -2);
-	}
-
-	.stage__cross--v {
-		width: var(--cross-width);
-		height: 100dvh;
-		margin-left: calc(var(--cross-width) / -2);
-	}
-
-	/* A mouse or pen in the desktop format gets the cross instead of the cursor */
-	@media (hover: hover) and (pointer: fine) {
-		.js[data-format="desktop"],
-		.js[data-format="desktop"] * {
-			cursor: none;
-		}
-	}
-
-	[data-format="mobile"] .stage__cross {
-		display: none;
-	}
-
-	/* --- Text on the rows --- */
-
-	.js .content__heading {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
-	/* Hidden until the fonts have loaded and the rows are laid out */
-	.js .content:not([data-ready]) .row-text {
-		visibility: hidden;
-	}
-
-	/* Every text on a text row: white on its blue; blue while the row is
-	   highlighted. The row's script sets top and height; the button (or the paragraph)
-	   centers the line in it. */
-	.js .row-text {
-		position: fixed;
-		top: 0;
-		color: var(--white);
-		font-family: var(--font-mono);
-		font-weight: 400;
-		line-height: 1;
-		font-size-adjust: none;
-		white-space: nowrap;
-		pointer-events: auto;
-		touch-action: pinch-zoom;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	/* The texts of the menu bars: in the font and size of the body text, on the grid */
-	.js .bar-text {
-		left: var(
-			--bar-left,
-			calc(var(--grid-margin) + (var(--grid-col) - 1) * (var(--col-width) + var(--grid-gutter)))
-		);
-		margin-left: calc(-1 * var(--focus-room));
-		padding: 0 var(--focus-room);
-		font-family: var(--font-display);
-		font-weight: 600;
-		font-size: var(--bar-size);
-	}
-
-	/* On phones each bar's text is centered, and the button fills the whole bar */
-	.js[data-format="mobile"] .bar-text {
-		left: 0;
-		width: 100%;
-		margin-left: 0;
-		padding: 0;
-		text-align: center;
-		justify-content: center;
-	}
-
-	/* The words apart are for phones, the joined ones for the desktop */
-	.js[data-format="desktop"] .legal-part,
-	.js[data-format="mobile"] [data-item="legal"],
-	:root:not(.js) .legal-part {
-		display: none;
-	}
-
-	/* The last bar of phones: the address in the first column, privacy in the middle
-	   of the screen, imprint at the end of the last column */
-	.js[data-format="mobile"]
-		:is([data-item="address"], [data-item="privacy"], [data-item="imprint"]) {
-		width: auto;
-	}
-
-	.js[data-format="mobile"] [data-item="address"] {
-		left: var(--grid-margin);
-	}
-
-	.js[data-format="mobile"] [data-item="privacy"] {
-		left: 50%;
-		translate: -50% 0;
-	}
-
-	.js[data-format="mobile"] [data-item="imprint"] {
-		left: auto;
-		right: var(--grid-margin);
-	}
-
-	.js .legal-part {
-		display: flex;
-		align-items: center;
-	}
-
-	/* The white bar of the noise switch on phones */
-	.js[data-format="mobile"] .sound {
-		color: var(--blue);
-	}
-
-	.js[data-format="mobile"] .sound[data-highlighted] {
-		color: var(--white);
-	}
-
-	/* The blink of the noise switch (blink.ts). On the desktop only the text
-	   changes its color. */
-	.js .sound[data-blink] {
-		color: var(--blue);
-	}
-
-	.js .sound[data-blink][data-highlighted] {
-		color: var(--white);
-	}
-
-	/* On phones the button fills its bar, so bar and text swap their colors */
-	.js[data-format="mobile"] .sound[data-blink] {
-		background: var(--blue);
-		color: var(--white);
-	}
-
-	.js[data-format="mobile"] .sound[data-blink][data-highlighted] {
-		background: var(--white);
-		color: var(--blue);
-	}
-
-	/* On phones a chevron pointing down marks the bars that open a section: the
-	   font's single angle quote, turned a quarter */
-	.js[data-format="mobile"] button[data-section]::after {
-		content: "›";
-		content: "›" / "";
-		display: inline-block;
-		margin-left: 0.4em;
-		font-size: 1.35em;
-		line-height: 0;
-		rotate: 90deg;
-		translate: 0 0.02em; /* to the middle of the capitals */
-	}
-
-	/* ...and pointing up while its section is open */
-	.js[data-format="mobile"] button[data-section][aria-expanded="true"]::after {
-		rotate: 270deg;
-		translate: 0 -0.02em;
-	}
-
-	/* The capitals sit centered in their row: each line is trimmed to the height of
-	   the capitals, which the button or paragraph centers. */
-	.js :is(.bar-text, .ticker__item) {
-		text-box: trim-both cap alphabetic;
-	}
-
-	.js .row-text[data-highlighted] {
-		color: var(--blue);
-	}
-
-	.js .row-text:focus-visible {
-		outline-offset: 0;
-	}
-
-	/* The sound switch starts in the first column */
-	.js .sound {
-		--grid-col: 1;
-	}
-
-	/* --- The running line of the middle row --- */
-
-	/* The running lines take no clicks themselves: the canvas under them does, so
-	   that clicking a bar never touches the moving text */
-	.js .ticker {
-		pointer-events: none;
-		display: flex;
-		align-items: center;
-		left: 0;
-		width: 100%;
-		overflow-x: clip;
-		/* Follows the screen width: "Fork the Future" spans about half of it. Its
-		   letters are 8.84 font sizes wide in Geist Mono: 0.5 / 8.84 = 5.66vw. */
-		font-size: 5.66vw;
-	}
-
-	/* ...relatively larger on a narrow screen: about 80% (0.8 / 8.84 = 9.05vw) */
-	.js[data-format="mobile"] .ticker {
-		font-size: 9.05vw;
-	}
-
-	/* The dates and the subtitle: small bars above and below the title */
-	.js .ticker--small,
-	.js[data-format="mobile"] .ticker--small {
-		font-size: var(--small-ticker-size);
-	}
-
-	/* The line with some space above and below: the letters of Geist Mono reach
-	   0.89 font sizes from the top of the capitals to the bottom of the "g", plus
-	   0.15 above and below. Its height is the height of the middle row, which the
-	   script reads to lay out the rows. */
-	.js .ticker__track {
-		display: flex;
-		align-items: center;
-		width: max-content;
-		height: 1.19em;
-		margin-left: var(--grid-margin);
-	}
-
-	/* text-layer.ts repeats the line until the screen is full and moves it, so that
-	   one copy after the other passes by */
-	.js .content[data-ready] .ticker__track {
-		will-change: transform;
-	}
-
-	.js .ticker__item {
-		white-space: pre;
-	}
-
-	/* The dot between the end of the line and its start, from PageContent.astro */
-	.js .ticker__item::after {
-		content: attr(data-separator);
-		content: attr(data-separator) / "";
-	}
-
-	/* --- Information sections --- */
-
-	/* Lines on a grid of units, uncovered by text-layer.ts as a section opens */
-	.js .panel {
-		display: grid;
-		position: fixed;
-		top: 0;
-		right: var(--grid-margin);
-		left: var(--grid-margin);
-		grid-template-columns: repeat(12, minmax(0, 1fr));
-		column-gap: var(--grid-gutter);
-		align-items: start;
-		padding-block: calc(var(--section-padding) * var(--unit));
-		font-size: var(--body-size);
-		line-height: calc(var(--line-units) * var(--unit));
-		visibility: hidden;
-		/* A text longer than the room on the screen scrolls inside its section.
-		   text-layer.ts sets the room as max-height. */
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-width: thin;
-	}
-
-	.js .panel[data-scrolls] {
-		pointer-events: auto;
-	}
-
-	.js .panel__column {
-		grid-row: 1;
-		grid-column: var(--grid-col) / calc(var(--grid-last) + 1);
-		pointer-events: auto;
-		-webkit-user-select: text;
-		user-select: text;
-	}
-
-	/* An empty line between paragraphs */
-	.js .panel p + p {
-		margin-top: calc(var(--line-units) * var(--unit));
-	}
-
-	/* On phones the columns follow each other, an empty line apart */
-	.js[data-format="mobile"] .panel {
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: calc(var(--line-units) * var(--unit));
-	}
-
-	/* The exhibition's text a second time, which only phones open, at the bottom */
-	.js .panel--repeat,
-	:root:not(.js) .panel--repeat {
-		display: none;
-	}
-
-	.js[data-format="mobile"] .panel--repeat {
-		display: grid;
-	}
-
-	.js[data-format="mobile"] .panel__column {
-		grid-row: auto;
-		grid-column: 1;
-	}
-}
-
-/* --- The bar with the links to the imprint and privacy policy --- */
-@layer page {
-	/* Centers the line in its row, as the buttons do */
-	.js .legal {
-		display: flex;
-		align-items: center;
-		text-decoration: none;
-	}
-
-	.js a.legal:hover {
-		text-decoration: underline;
+		max-width: calc(var(--reading-width) + 2 * var(--page-padding));
+		padding: var(--page-padding);
 	}
 }

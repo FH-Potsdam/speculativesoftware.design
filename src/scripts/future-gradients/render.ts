@@ -1,6 +1,10 @@
 import {
 	BAR_LINE_WIDTH,
 	BAR_LINES,
+	GLITCH_CONTRAST,
+	GLITCH_LEVELS,
+	GLITCH_OPACITY,
+	GLITCH_TRANSLUCENT_RATIO,
 	GRID_MARGIN,
 	INVERT_FADE,
 	PHONE_BAR_LINE_WIDTH,
@@ -17,7 +21,8 @@ import {
 	sectionStart,
 	unitY,
 } from "./layout";
-import { pixelScale, secondsSince, state, view, type Section } from "./state";
+import { between } from "./random";
+import { pixelScale, secondsSince, state, view, type GlitchStrip, type Section } from "./state";
 import { focusedRow, highlightRow, placeText } from "./text-layer";
 
 // Blue at the given opacity over white: only the red and green channels change
@@ -29,9 +34,12 @@ function blueAt(opacity: number, alpha = 1) {
 // The row under the mouse or pen, or under a touching finger
 export const hoveredRow = () => (state.pointerY === null ? -1 : rowAt(state.pointerY));
 
-// A text row swaps its colors while hovered or while a text in it has the keyboard
-// focus. The hovered row is passed in, as it takes a search through all rows.
-const isHighlighted = (i: number, hovered: number) => hovered === i || focusedRow() === i;
+// Desktop menu labels highlight individually in CSS; the bar behind them stays blue.
+function isHighlighted(i: number, hovered: number) {
+	const name = state.slots[i]?.textRow?.name;
+	if (!state.isMobile && (name === "top" || name === "bottom")) return false;
+	return hovered === i || focusedRow() === i;
+}
 
 // 1 = colors fully inverted (at the moment of the click), 0 = original colors
 export function inversionLevel() {
@@ -47,11 +55,7 @@ const invert = (strength: number, level: number) => strength + level * (1 - 2 * 
 
 /** Strength of the blue a gradient row shows at a horizontal position (share of the screen width) */
 export function shownStrength(i: number, x: number, hovered: number) {
-	// While a glitch divides the row, what lies across its middle counts
-	const piece = state.looks[i]?.find(({ to }) => to >= 0.5);
-	if (piece?.solid !== undefined) return piece.solid; // white or blue, hovered or not
-	const row = piece?.gradient ?? state.rows[i]!;
-	return invert(strengthAt(row, x, state.scrolled), rowInversion(i, hovered));
+	return invert(strengthAt(state.rows[i]!, x, state.scrolled), rowInversion(i, hovered));
 }
 
 // Blue behind a text row, white while it is highlighted; an inverted row the other way round
@@ -110,8 +114,27 @@ function paintGradient(row: Gradient, top: number, height: number, level: number
 	}
 }
 
-function drawRow(i: number, hovered: number) {
+// Wrap the displaced scanline at the canvas edge and quantize its blue levels.
+function paintStrip(strip: GlitchStrip, top: number, height: number, level: number) {
 	const { canvas, ctx } = view;
+	const steps = GLITCH_LEVELS - 1;
+	const start = Math.round(strip.left * canvas.width);
+	const end = Math.round((strip.left + strip.width) * canvas.width);
+	const block = Math.max(1, Math.round(strip.block * canvas.width));
+	for (let left = start, i = 0; left < end; left += block, i++) {
+		const right = Math.min(end, left + block);
+		const x = (left + right) / (2 * canvas.width) - strip.shift;
+		const sample = strengthAt(strip.source, x - Math.floor(x), state.scrolled);
+		const shade = Math.max(0, Math.min(1, (sample - 0.5) * GLITCH_CONTRAST + 0.5));
+		const opacity = (strip.opacities[i] ??=
+			Math.random() < GLITCH_TRANSLUCENT_RATIO ? between(GLITCH_OPACITY) : 1);
+		ctx.fillStyle = blueAt(invert(Math.round(shade * steps) / steps, level), opacity);
+		ctx.fillRect(left, top, right - left, height);
+	}
+}
+
+function drawRow(i: number, hovered: number) {
+	const { canvas } = view;
 	const row = state.rows[i];
 	const top = rowTop(i);
 	const bottom = rowBottom(i);
@@ -119,27 +142,10 @@ function drawRow(i: number, hovered: number) {
 
 	if (!row || top >= canvas.height) return; // pushed off screen by a section
 
-	if (isTextRow(i)) {
-		drawTextRow(i, top, bottom, hovered);
-		return;
-	}
-
-	const level = rowInversion(i, hovered);
-	const pieces = state.looks[i];
-	if (!pieces) {
-		paintGradient(row, top, height, level);
-		return;
-	}
-	// A glitch: the row shows one or several pieces instead
-	for (const { from, to, solid, gradient } of pieces) {
-		const y = Math.round(top + from * height);
-		const pieceHeight = Math.round(top + to * height) - y;
-		if (solid === undefined) paintGradient(gradient ?? row, y, pieceHeight, level);
-		else {
-			ctx.fillStyle = blueAt(solid);
-			ctx.fillRect(0, y, canvas.width, pieceHeight);
-		}
-	}
+	const strip = state.strips.get(i);
+	if (isTextRow(i)) drawTextRow(i, top, bottom, hovered);
+	else paintGradient(row, top, height, rowInversion(i, hovered));
+	if (strip) paintStrip(strip, top, height, inversionLevel());
 }
 
 // The line bar is fixed to the screen and lies on top of the rows. Each line
@@ -200,8 +206,7 @@ export function redrawRow(i: number) {
 	drawOnTop(hovered);
 }
 
-// The horizontal line is shown everywhere. A text row under the cursor turns white,
-// so the blue line shows on it too.
+// The horizontal line follows the cross cursor.
 export function showHorizontalLine() {
 	view.crossH.toggleAttribute("data-visible", true);
 }

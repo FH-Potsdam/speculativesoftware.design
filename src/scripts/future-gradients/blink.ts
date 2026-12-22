@@ -1,8 +1,8 @@
 // ABOUTME: Blinks the noise switch until visitors turn the sound on.
-// ABOUTME: Uses the data-blink attribute styled in globals.css.
+// ABOUTME: Uses the data-blink attribute styled in landing.css.
 // The noise switch blinks now and then, so that visitors notice that there is
 // sound, until they switch it on. The blink itself is the data-blink attribute,
-// styled in globals.css.
+// styled in landing.css.
 import { BLINK_COUNT, BLINK_DELAY, BLINK_EVERY, BLINK_LENGTH } from "./config";
 import { reducedMotion } from "./media";
 

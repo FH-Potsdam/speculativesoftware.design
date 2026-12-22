@@ -1,7 +1,7 @@
 # Instructions for coding agents
 
 Website of the exhibition _Fork the Future: Speculating with Software_: a
-single static page built with Astro and published to GitHub Pages. No framework
+static site built with Astro and published to GitHub Pages. No framework
 components and no CSS framework, only Astro, TypeScript and plain CSS.
 
 ## Tools
@@ -29,32 +29,33 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 
 | What                                                      | Where                                                     |
 | --------------------------------------------------------- | --------------------------------------------------------- |
-| All texts, dates, venue, meta description, share image    | `src/data/site.ts`                                        |
+| Exhibition texts, dates, venue, metadata, share image     | `src/data/site.ts`                                        |
+| Participant names, project titles and descriptions        | `src/content/projects/<slug>/index.md`                    |
+| Participant page template                                 | `src/layouts/project.astro`                               |
 | Turning that data into what the page shows                | `src/lib/page-model.ts`                                   |
 | Links inside texts (`[text](url)`, nothing else)          | `src/lib/rich-text.ts`                                    |
 | Metadata, Open Graph, JSON-LD                             | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
 | HTML of the page                                          | `src/components/PageContent.astro`                        |
 | Gradients, rows, interaction, sound (canvas, client-side) | `src/scripts/future-gradients/`                           |
 | Tuning values for the gradients                           | `src/scripts/future-gradients/config.ts`                  |
-| Sizes, spacing and speed of the texts                     | custom properties in `src/styles/globals.css` (`:root`)   |
-| Styles                                                    | `src/styles/globals.css`                                  |
+| Project header gradient and glitch settings               | `src/scripts/project-header/config.ts`                    |
+| Shared typography, grid and spacing                       | `src/styles/globals.css`                                  |
+| Landing page spacing and ticker speeds                    | custom properties in `src/styles/landing.css` (`:root`)   |
+| Styles                                                    | `src/styles/globals.css`, `src/styles/landing.css`        |
 | `/llms.txt`, `/robots.txt`, `/sitemap.xml`                | `src/pages/*.ts`                                          |
 | Fonts (local, set up in `astro.config.mjs`)               | `src/assets/fonts/`                                       |
 | Plans and decisions that are not code yet                 | `docs/plans/`                                             |
 
 ## Conventions
 
-- **Content lives in `src/data/site.ts` only.** The page, its metadata,
-  `/llms.txt` and `/sitemap.xml` are all built from it, so change a text there
-  and nowhere else. Texts may contain Markdown-style links; use `plainText()`
-  wherever only plain text fits (meta tags, JSON-LD).
+- **Exhibition texts live in `src/data/site.ts`.** Texts may contain Markdown-style links; use `plainText()` wherever only plain text fits (meta tags, JSON-LD).
+- **Projects live in `src/content/projects/<slug>/index.md`.** Use `author` and `title` for the byline and project title, `url` for the author profile and `projectUrl` for the external project. Use `keywords` for article tags. Keep images beside `index.md` and use relative paths in `splashImage` and the Markdown body. The sharing description uses `description`, then the first Markdown paragraph, then the exhibition description. The project folder name determines the URL. The homepage lists participants from this collection.
 - Keep dates consistent: the displayed `dates`, the ISO `startDate`/`endDate`,
   and any dates written in descriptions or alt texts.
 - Put tuning numbers in `config.ts` (script) or as custom properties in
-  `globals.css` (sizes, spacing and speed of the texts), with a comment on what
+  `globals.css` (shared styles) or `landing.css` (landing page only), with a comment on what
   they do and their unit, rather than inline in the drawing code or formulas.
-- All text is real HTML on top of the canvas; the canvas only draws gradients.
-  Keep it that way for accessibility and search engines.
+- Keep text in HTML for accessibility and search engines. The landing canvas draws gradients. The project header canvas dithers the splash image or a gradient, never the text.
 - The page inlines its styles (`build.inlineStylesheets: "always"`). Keep the
   page small and avoid adding dependencies without a good reason.
 - Plans for larger changes go in `docs/plans/<topic>.md` with a status line at

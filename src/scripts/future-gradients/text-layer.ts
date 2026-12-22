@@ -93,9 +93,9 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 			actions.toggleSound();
 			return;
 		}
+		if (target.closest("a")) return;
 		const text = target.closest<HTMLElement>(".row-text[data-item]");
-		// The privacy and imprint words will link to pages; they open no section
-		if (!text || text.matches(".legal-part")) return;
+		if (!text) return;
 		const row = rowOfItem(text.dataset.item as ItemName);
 		const section = text.dataset.section as SectionName | undefined;
 		// A section's button without a row (the exhibition's, on phones) opens it directly
@@ -145,13 +145,14 @@ function fillTickers() {
 	moveTickers(0);
 }
 
-// Moves the running lines on by the given time, called with every frame. This is
-// done here rather than by a CSS animation, which Safari on phones can stall or
-// restart when a tapped bar changes its colors.
-export function moveTickers(seconds: number) {
+// Scrolling and jumps share the offset so the line continues from the last cut.
+// Safari on phones can stall or restart a CSS animation when a tapped bar changes colors.
+export function moveTickers(seconds: number, jump = 0) {
 	for (const [name, run] of tickerRuns) {
-		run.offset = (run.offset + run.speed * seconds) % run.round;
-		tickerTracks.get(name)!.style.transform = `translate3d(${-run.offset}px, 0, 0)`;
+		const track = tickerTracks.get(name)!;
+		const offset = run.offset + run.speed * seconds + jump * run.round;
+		run.offset = ((offset % run.round) + run.round) % run.round;
+		track.style.transform = `translate3d(${-run.offset}px, 0, 0)`;
 	}
 }
 

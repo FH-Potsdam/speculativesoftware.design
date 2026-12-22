@@ -15,7 +15,7 @@ interface Props {
 const { model } = Astro.props;
 const { heading, sections, tickers, sound, legal } = model;
 
-// Place of a section's lines on the 12-column grid (see globals.css)
+// Place of a section's lines on the 12-column grid (see landing.css)
 const gridVars = ({ column, lastColumn }: PageSection) => ({
 	"--grid-col": column,
 	"--grid-last": lastColumn,
@@ -67,7 +67,7 @@ const textLengths = {
 							{lines.map((content, k) => (
 								<>
 									{k > 0 && <br />}
-									{parseLinks(content).map((part) =>
+									{(typeof content === "string" ? parseLinks(content) : [content]).map((part) =>
 										typeof part === "string" ? part : <Link href={part.href}>{part.text}</Link>,
 									)}
 								</>
@@ -85,8 +85,13 @@ const textLengths = {
 			data-item={id}
 			aria-hidden={decorative ? "true" : undefined}
 		>
-			<span class="ticker__track" data-ticker-track>
-				<span class="ticker__item" data-separator={separator} set:text={text} />
+			{!decorative && <span class="ticker__text">{text}</span>}
+			<span class="ticker__track" data-ticker-track aria-hidden="true">
+				<span class="ticker__item" data-separator={separator}>
+					{Array.from(text, (letter) =>
+						letter === " " ? letter : <span class="ticker__letter">{letter}</span>,
+					)}
+				</span>
 			</span>
 		</p>
 	))}
@@ -95,26 +100,9 @@ const textLengths = {
 		{sound.on}
 	</button>
 
-	{/* On phones the two words stand apart; see globals.css */}
-	<p class="row-text bar-text legal-part" data-item="privacy">
-		{legal.privacy}
-	</p>
-	<p class="row-text bar-text legal-part" data-item="imprint">
-		{legal.imprint}
-	</p>
-
-	{legal.href ? (
-		<a
-			class="row-text bar-text legal"
-			href={legal.href}
-			data-item="legal"
-			style={{ "--grid-col": legal.column }}
-		>
-			{legal.text}
-		</a>
-	) : (
-		<p class="row-text bar-text legal" data-item="legal" style={{ "--grid-col": legal.column }}>
-			{legal.text}
-		</p>
-	)}
+	<div class="row-text bar-text legal" data-item="legal" style={{ "--grid-col": legal.column }}>
+		{legal.links.map(({ href, text }) => (
+			<a href={href}>{text}</a>
+		))}
+	</div>
 </main>
