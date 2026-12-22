@@ -332,23 +332,25 @@
 		color: var(--blue);
 	}
 
+	.js[data-format="mobile"] button[data-section] {
+		display: flex;
+		align-items: center;
+	}
+
 	/* On phones a chevron pointing down marks the bars that open a section: the
 	   font's single angle quote, turned a quarter */
 	.js[data-format="mobile"] button[data-section]::after {
 		content: "›";
 		content: "›" / "";
-		display: inline-block;
 		margin-left: calc(var(--chevron-gap) * 1em);
 		font-size: calc(var(--chevron-scale) * 1em);
 		line-height: 0;
-		rotate: 90deg;
-		translate: 0 0.02em; /* to the middle of the capitals */
+		transform: rotate(90deg);
 	}
 
 	/* ...and pointing up while its section is open */
 	.js[data-format="mobile"] button[data-section][aria-expanded="true"]::after {
-		rotate: 270deg;
-		translate: 0 -0.02em;
+		scale: 1 -1;
 	}
 
 	/* The capitals sit centered in their row: each line is trimmed to the height of
