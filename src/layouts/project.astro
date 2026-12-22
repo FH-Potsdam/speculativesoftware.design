@@ -34,7 +34,7 @@ const AuthorTag = title ? "p" : "h1";
 		</a>
 		<article>
 			{title && <h1>{title}</h1>}
-			<AuthorTag>{url ? <Link href={url}>{author}</Link> : author}</AuthorTag>
+			<AuthorTag>by {url ? <Link href={url}>{author}</Link> : author}</AuthorTag>
 			{projectUrl && (
 				<p>
 					<Link href={projectUrl}>{participants.projectLink}</Link>
