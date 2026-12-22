@@ -1,0 +1,45 @@
+---
+// ABOUTME: Presents a Markdown project with its author and exhibition link.
+// ABOUTME: Uses the author as the heading when the project has no title.
+import { exhibition } from "../data/site";
+import DefaultLayout from "./default.astro";
+
+interface Props {
+	author: string;
+	title?: string;
+}
+
+const { author, title } = Astro.props;
+const pageTitle = [title, author, exhibition.name].filter(Boolean).join(" — ");
+---
+
+<DefaultLayout title={pageTitle} author={author}>
+	<main class="content">
+		<a href="/">{exhibition.title}</a>
+		<article>
+			<h1>{title || author}</h1>
+			{title && <p>{author}</p>}
+			<slot />
+		</article>
+	</main>
+</DefaultLayout>
+
+<style>
+	article {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	article > :global(* + *) {
+		margin-top: 1em;
+	}
+
+	article :global(img) {
+		max-width: 100%;
+		height: auto;
+	}
+
+	article :global(pre) {
+		overflow-x: auto;
+	}
+</style>

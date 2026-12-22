@@ -1,9 +1,8 @@
 ---
 /* ABOUTME: Builds a static page for each participant's Markdown file. */
-/* ABOUTME: Shows the participant's name as the heading when the project has no title. */
+/* ABOUTME: Passes the rendered Markdown and project metadata to the project layout. */
 import { getCollection, render, type CollectionEntry } from "astro:content";
-import { exhibition } from "../../data/site";
-import DefaultLayout from "../../layouts/default.astro";
+import ProjectLayout from "../../layouts/project.astro";
 
 export async function getStaticPaths() {
 	const projects = await getCollection("projects");
@@ -15,38 +14,9 @@ interface Props {
 }
 
 const { project } = Astro.props;
-const { author, title } = project.data;
 const { Content } = await render(project);
-const pageTitle = [title, author, exhibition.name].filter(Boolean).join(" — ");
 ---
 
-<DefaultLayout title={pageTitle} author={author}>
-	<main class="content">
-		<a href="/">{exhibition.title}</a>
-		<article>
-			<h1>{title || author}</h1>
-			{title && <p>{author}</p>}
-			<Content />
-		</article>
-	</main>
-</DefaultLayout>
-
-<style>
-	article {
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-
-	article > :global(* + *) {
-		margin-top: 1em;
-	}
-
-	article :global(img) {
-		max-width: 100%;
-		height: auto;
-	}
-
-	article :global(pre) {
-		overflow-x: auto;
-	}
-</style>
+<ProjectLayout author={project.data.author} title={project.data.title}>
+	<Content />
+</ProjectLayout>

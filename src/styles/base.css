@@ -1,0 +1,76 @@
+/* ABOUTME: Shares the reset, type, colors and focus styles across the site. */
+/* ABOUTME: Sets the reading width and spacing for static content. */
+/* reset.css derived from https://www.joshwcomeau.com/css/custom-css-reset/ */
+/* on using layers in reset https://www.mayank.co/blog/css-reset-layer */
+@layer reset, base, page;
+
+@layer reset {
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+	/* Hidden stays hidden, whatever display a component sets */
+	[hidden]:not([hidden="until-found"]) {
+		display: none !important;
+	}
+	* {
+		margin: 0;
+	}
+	body {
+		line-height: 1.5;
+		-webkit-font-smoothing: antialiased;
+		text-rendering: optimizeLegibility;
+		-webkit-text-size-adjust: 100%;
+	}
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+	}
+	p,
+	h1,
+	h2 {
+		overflow-wrap: break-word;
+	}
+}
+
+@layer base {
+	:root {
+		--blue: #0000ff;
+		--white: #ffffff;
+		--cross-width: 2px;
+	}
+	html,
+	body {
+		height: 100%;
+	}
+	body {
+		background-color: var(--white);
+		color: var(--blue);
+		font-family: var(--font-display);
+		font-weight: 600;
+		/* Keeps the fallback font the size of Mona Sans while it loads */
+		font-size-adjust: from-font;
+	}
+	a {
+		color: inherit;
+		text-underline-offset: 0.2em;
+	}
+	:focus-visible {
+		outline: var(--cross-width) solid var(--blue);
+		outline-offset: 2px;
+	}
+}
+
+@layer page {
+	:root:not(.js) .content {
+		display: grid;
+		gap: 2rem;
+		max-width: 42rem;
+		padding: 1.5rem;
+	}
+}

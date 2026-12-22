@@ -31,7 +31,7 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 | --------------------------------------------------------- | --------------------------------------------------------- |
 | Exhibition texts, dates, venue, metadata, share image     | `src/data/site.ts`                                        |
 | Participant names, project titles and descriptions        | `src/content/projects/*.md`                               |
-| Participant page template                                 | `src/pages/participants/[id].astro`                       |
+| Participant page template                                 | `src/layouts/project.astro`                               |
 | Turning that data into what the page shows                | `src/lib/page-model.ts`                                   |
 | Links inside texts (`[text](url)`, nothing else)          | `src/lib/rich-text.ts`                                    |
 | Metadata, Open Graph, JSON-LD                             | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
@@ -39,7 +39,7 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 | Gradients, rows, interaction, sound (canvas, client-side) | `src/scripts/future-gradients/`                           |
 | Tuning values for the gradients                           | `src/scripts/future-gradients/config.ts`                  |
 | Sizes, spacing and speed of the texts                     | custom properties in `src/styles/globals.css` (`:root`)   |
-| Styles                                                    | `src/styles/globals.css`                                  |
+| Styles                                                    | `src/styles/base.css`, `src/styles/globals.css`           |
 | `/llms.txt`, `/robots.txt`, `/sitemap.xml`                | `src/pages/*.ts`                                          |
 | Fonts (local, set up in `astro.config.mjs`)               | `src/assets/fonts/`                                       |
 | Plans and decisions that are not code yet                 | `docs/plans/`                                             |
