@@ -98,11 +98,11 @@ export const BURST_TONE = [700, 5000] as const; // highest pitch of the whole bu
 export const NOISE_DUCK = 0.85; // how far the noise steps back for the burst
 
 // Electrical buzz and a short crackle when a tube loses power.
-export const TUBE_HUM = 100; // hertz, twice the mains frequency
-export const TUBE_VOLUME = 0.035; // peak gain of the buzz
-export const TUBE_CRACKLE = 0.12; // peak gain of the noise at each strike
+export const TUBE_HUM = 30; // hertz, twice the mains frequency
+export const TUBE_VOLUME = 0.015; // peak gain of the buzz
+export const TUBE_CRACKLE = 0.52; // peak gain of the noise at each strike
 export const TUBE_CROSSOVER = 1800; // hertz separating the buzz and the crackle
-export const TUBE_DECAY = 0.012; // seconds for the crackle to decay by about two thirds
+export const TUBE_DECAY = 0.02; // seconds for the crackle to decay by about two thirds
 export const TUBE_RESPONSE = 0.003; // seconds for the gains to follow a power change
 
 export const GLIDE = 0.04; // seconds the sound takes to follow a change
@@ -116,8 +116,8 @@ export const BLINK_LENGTH = 1; // seconds a run takes...
 export const BLINK_COUNT = 3; // ...and the blinks in it
 
 // Visual glitches. Ranges are [least, most].
-export const GLITCH_INTERVAL = [4, 8] as const; // seconds between bursts at the edge
-export const GLITCH_DURATION = [0.28, 0.55] as const; // seconds a burst lasts
+export const GLITCH_INTERVAL = [2, 5] as const; // seconds between bursts at the edge
+export const GLITCH_DURATION = [0.28, 0.95] as const; // seconds a burst lasts
 export const GLITCH_CALM = 3; // seconds without glitches after a click or tap, before the next interval
 export const GLITCH_CENTER_RATE = 2.25; // interval countdown speed at the center, as a multiple of the edge speed
 // Each step recuts the canvas and sets the opacity of faulty tube segments (0 = dark, 1 = lit).
@@ -140,7 +140,7 @@ export const GLITCH_TUBE_SPACING = [4, 8] as const; // characters between faulty
 export const GLITCH_TUBE_LENGTH = [0.8, 1.9] as const; // characters that lose power together
 export const GLITCH_TUBE_BREAK = [28, 62] as const; // height of the interruption, percent from the top of the track
 export const GLITCH_TUBE_GAP = 0.09; // height of the interruption in em
-export const GLITCH_TUBE_WEIGHT = [340, 460] as const; // dim and bright stroke weights in Monaspace Argon
+export const GLITCH_TUBE_WEIGHT = [340, 2060] as const; // dim and bright stroke weights in Monaspace Argon
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column
