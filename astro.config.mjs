@@ -15,13 +15,13 @@ export default defineConfig({
 	fonts: [
 		{
 			provider: fontProviders.local(),
-			name: "Monaspace Neon",
+			name: "Mona Sans",
 			cssVariable: "--font-display",
-			fallbacks: ["monospace"],
+			fallbacks: ["Arial", "sans-serif"],
 			options: {
 				variants: [
 					{
-						src: ["./src/assets/fonts/monaspace-neon-semibold.woff2"],
+						src: ["./src/assets/fonts/mona-sans-semibold.woff2"],
 						weight: 600,
 						style: "normal",
 					},

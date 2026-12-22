@@ -54,7 +54,7 @@
 		color: var(--blue);
 		font-family: var(--font-display);
 		font-weight: 600;
-		/* Keeps the fallback font the size of Monaspace Neon while it loads */
+		/* Keeps the fallback font the size of Mona Sans while it loads */
 		font-size-adjust: from-font;
 	}
 	a {
@@ -119,7 +119,8 @@
 		--body-size: 0.975rem;
 		--line-units: 2.04; /* height of a line in the information section, in units */
 		--phone-line-units: 2.244; /* the same on phones: 10% more */
-		--mono-advance: 0.62; /* character width of Monaspace Neon and Argon, in font sizes */
+		--mono-advance: 0.62; /* character width of Monaspace Argon, in font sizes */
+		--display-advance: 0.5; /* average character width of the studio label in Mona Sans, in font sizes */
 		--small-ticker-scale: 1; /* size of the dates and the subtitle on the desktop, compared with the menu bars' text */
 		--ticker-speed: 1; /* distance all running lines move per second, in sizes of the title's font */
 		--phone-ticker-speed: 1.2; /* the same on phones: 20% faster */
@@ -147,7 +148,7 @@
 		--bar-size: min(
 			var(--body-size),
 			(var(--studio-cols) * var(--column-step) - var(--grid-gutter)) /
-				(var(--studio-chars) * var(--mono-advance))
+				(var(--studio-chars) * var(--display-advance))
 		);
 		--small-ticker-size: calc(var(--bar-size) * var(--small-ticker-scale));
 	}
@@ -157,11 +158,12 @@
 	.js[data-format="mobile"] .content {
 		--chevron-scale: 1.35; /* chevron size relative to the label */
 		--chevron-gap: 0.4; /* space before the chevron in chevron font sizes */
-		--chevron-advance: calc((var(--mono-advance) + var(--chevron-gap)) * var(--chevron-scale));
+		--chevron-width: 0.307; /* width of the angle quote in Mona Sans, in font sizes */
+		--chevron-advance: calc((var(--chevron-width) + var(--chevron-gap)) * var(--chevron-scale));
 		--bar-size: min(
 			var(--body-size),
 			(100vw - 2 * var(--grid-margin)) /
-				(var(--studio-chars) * var(--mono-advance) + var(--chevron-advance))
+				(var(--studio-chars) * var(--display-advance) + var(--chevron-advance))
 		);
 		--small-ticker-size: var(--bar-size);
 		--ticker-speed: var(--phone-ticker-speed);
