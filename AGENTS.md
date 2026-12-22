@@ -30,7 +30,7 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 | What                                                      | Where                                                     |
 | --------------------------------------------------------- | --------------------------------------------------------- |
 | Exhibition texts, dates, venue, metadata, share image     | `src/data/site.ts`                                        |
-| Participant names, project titles and descriptions        | `src/content/projects/*.md`                               |
+| Participant names, project titles and descriptions        | `src/content/projects/<slug>/index.md`                    |
 | Participant page template                                 | `src/layouts/project.astro`                               |
 | Turning that data into what the page shows                | `src/lib/page-model.ts`                                   |
 | Links inside texts (`[text](url)`, nothing else)          | `src/lib/rich-text.ts`                                    |
@@ -47,7 +47,7 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 ## Conventions
 
 - **Exhibition texts live in `src/data/site.ts`.** Texts may contain Markdown-style links; use `plainText()` wherever only plain text fits (meta tags, JSON-LD).
-- **Projects live in `src/content/projects/*.md`.** Use `author` and `title` for the byline and project title, `url` for the author profile and `projectUrl` for the external project. Use `keywords` for article tags and `splashImage` for a public image path or URL. The sharing description uses `description`, then the first Markdown paragraph, then the exhibition description. The filename determines the URL. The homepage lists participants from this collection.
+- **Projects live in `src/content/projects/<slug>/index.md`.** Use `author` and `title` for the byline and project title, `url` for the author profile and `projectUrl` for the external project. Use `keywords` for article tags. Keep images beside `index.md` and use relative paths in `splashImage` and the Markdown body. The sharing description uses `description`, then the first Markdown paragraph, then the exhibition description. The project folder name determines the URL. The homepage lists participants from this collection.
 - Keep dates consistent: the displayed `dates`, the ISO `startDate`/`endDate`,
   and any dates written in descriptions or alt texts.
 - Put tuning numbers in `config.ts` (script) or as custom properties in
