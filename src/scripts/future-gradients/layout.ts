@@ -284,7 +284,7 @@ export function sectionRoom({ anchor, opensUp }: Section) {
 	return Math.max(0, opensUp ? end - topLimit() : bottomLimit() - end);
 }
 
-const edgeShift = (i: number) => state.strips.get(i)?.topShift ?? 0;
+const edgeShift = (i: number) => state.edgeOffsets[i] ?? 0;
 
 export const rowTop = (i: number) => unitY(state.slots[i]!.top + rowShift(i) + edgeShift(i));
 

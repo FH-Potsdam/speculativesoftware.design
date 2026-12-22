@@ -44,7 +44,6 @@ export interface GlitchStrip {
 	width: number;
 	shift: number;
 	block: number;
-	topShift?: number; // shared edge with the preceding gradient row, in layout units
 }
 
 export type SectionName = "studio" | "exhibition" | "participants" | "address" | "swipe";
@@ -87,6 +86,7 @@ export const state = {
 
 	rows: [] as Gradient[], // the random gradients, by row
 	strips: new Map<number, GlitchStrip>(), // by row, while a glitch is visible
+	edgeOffsets: [] as number[], // vertical shift of each shared row edge, in layout units
 	scrolled: 0, // total distance scrolled, in screen widths, without limit in either direction
 
 	fontsLoaded: false, // texts are laid out only once the fonts have loaded

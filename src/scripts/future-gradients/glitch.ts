@@ -9,6 +9,7 @@ import {
 	GLITCH_CENTER_STRENGTH,
 	GLITCH_DRIFT,
 	GLITCH_DURATION,
+	GLITCH_GROUP_ROWS,
 	GLITCH_INTERVAL,
 	GLITCH_ROW_BOOST,
 	GLITCH_ROW_FIELD,
@@ -28,7 +29,7 @@ import {
 	GLITCH_TUBE_SPACING,
 	GLITCH_TUBE_WEIGHT,
 } from "./config";
-import { rowOfItem } from "./layout";
+import { isTextRow, rowOfItem } from "./layout";
 import { reducedMotion } from "./media";
 import { between, pick } from "./random";
 import { state, view } from "./state";
@@ -139,14 +140,26 @@ function tearCenter(near: number) {
 	}
 }
 
-// Move one shared edge per pair so the rows cannot overlap or move a text bar.
+// Each group gives most of its height to one row. Text bars and group edges stay fixed.
 function stretchRows() {
-	for (let i = 1; i < state.slots.length; i += 2) {
-		const strip = state.strips.get(i);
-		const above = state.slots[i - 1]!;
-		const below = state.slots[i]!;
-		if (!strip || above.textRow || below.textRow) continue;
-		strip.topShift = direction() * between(GLITCH_ROW_STRETCH) * below.units;
+	state.edgeOffsets.length = 0;
+	for (let first = 0; first < state.slots.length;) {
+		if (isTextRow(first)) {
+			first++;
+			continue;
+		}
+		const size = Math.round(between(GLITCH_GROUP_ROWS));
+		let end = first + 1;
+		while (end < state.slots.length && end - first < size && !isTextRow(end)) end++;
+		if (end - first >= GLITCH_GROUP_ROWS[0]) {
+			const tall = first + Math.floor(Math.random() * (end - first));
+			const shift = state.slots[first]!.units * between(GLITCH_ROW_STRETCH);
+			for (let edge = first + 1; edge < end; edge++) {
+				const anchor = edge <= tall ? first : end;
+				state.edgeOffsets[edge] = (anchor - edge) * shift;
+			}
+		}
+		first = end;
 	}
 }
 
@@ -174,6 +187,7 @@ function clear() {
 	remaining = 0;
 	onFlicker(0);
 	state.strips.clear();
+	state.edgeOffsets.length = 0;
 	return true;
 }
 
