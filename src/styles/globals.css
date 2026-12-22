@@ -415,7 +415,7 @@
 		position: relative;
 	}
 
-	/* All three lines lose power over the same block of displaced canvas pixels. */
+	/* All three lines lose power between the same horizontal limits as the canvas tear. */
 	.js .content[data-glitch] .ticker {
 		--dim: rgb(0 0 0 / var(--tube-light));
 		mask-image: linear-gradient(

@@ -116,7 +116,7 @@ function shiftLetters(left: number, right: number) {
 	}
 }
 
-// Carry the same block edges through the canvas and the three lines of HTML.
+// Align the text flicker with the surrounding gradient strips, leaving the bars solid.
 function tearCenter(near: number) {
 	const width = between(GLITCH_TEAR_WIDTH);
 	const left = between([0, 1 - width]);
@@ -135,8 +135,7 @@ function tearCenter(near: number) {
 		const block = between(GLITCH_TEAR_BLOCK) * strength;
 		const shift = direction() * between(GLITCH_STRIP_SHIFT) * strength;
 		for (; i < end; i++) {
-			const text = state.slots[i]!.textRow;
-			if (text && !["date", "title", "subtitle"].includes(text.name)) continue;
+			if (isTextRow(i)) continue;
 			state.strips.set(i, { source, left, width, shift, block, opacities: [] });
 		}
 	}

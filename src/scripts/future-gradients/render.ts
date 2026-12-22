@@ -194,7 +194,7 @@ function drawOnTop(hovered: number) {
 export function drawGradientRows() {
 	const hovered = hoveredRow();
 	for (let i = 0; i < state.slots.length; i++) {
-		if (!isTextRow(i) || state.strips.has(i)) drawRow(i, hovered);
+		if (!isTextRow(i)) drawRow(i, hovered);
 	}
 	drawOnTop(hovered); // the redrawn rows may lie under it
 }
