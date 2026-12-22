@@ -38,7 +38,8 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 | HTML of the page                                          | `src/components/PageContent.astro`                        |
 | Gradients, rows, interaction, sound (canvas, client-side) | `src/scripts/future-gradients/`                           |
 | Tuning values for the gradients                           | `src/scripts/future-gradients/config.ts`                  |
-| Sizes, spacing and speed of the texts                     | custom properties in `src/styles/landing.css` (`:root`)   |
+| Shared body text size                                     | `--body-size` in `src/styles/globals.css`                 |
+| Landing page spacing and ticker speeds                    | custom properties in `src/styles/landing.css` (`:root`)   |
 | Styles                                                    | `src/styles/globals.css`, `src/styles/landing.css`        |
 | `/llms.txt`, `/robots.txt`, `/sitemap.xml`                | `src/pages/*.ts`                                          |
 | Fonts (local, set up in `astro.config.mjs`)               | `src/assets/fonts/`                                       |
@@ -51,7 +52,7 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 - Keep dates consistent: the displayed `dates`, the ISO `startDate`/`endDate`,
   and any dates written in descriptions or alt texts.
 - Put tuning numbers in `config.ts` (script) or as custom properties in
-  `landing.css` (sizes, spacing and speed of the texts), with a comment on what
+  `globals.css` (shared styles) or `landing.css` (landing page only), with a comment on what
   they do and their unit, rather than inline in the drawing code or formulas.
 - All text is real HTML on top of the canvas; the canvas only draws gradients.
   Keep it that way for accessibility and search engines.

@@ -47,8 +47,6 @@
 		--grid-gutter: 40px;
 		--grid-margin: 4px; /* GRID_MARGIN in config.ts holds the same value */
 		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
-		/* Text of the information sections, in rem to follow the visitor's default font size */
-		--body-size: 0.975rem;
 		--line-units: 2.04; /* height of a line in the information section, in units */
 		--phone-line-units: 2.244; /* the same on phones: 10% more */
 		--mono-advance: 0.62; /* character width of Monaspace Argon, in font sizes */
