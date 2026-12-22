@@ -76,7 +76,7 @@ export const colors = { blue: "#0000ff", white: "#ffffff" };
 
 export const site = {
 	name: exhibition.name,
-	description: `Exhibition “${exhibition.title}” explores software as the dominant medium of our time. Open ${dates} at Galerie ${venue.name}, ${venue.city}.`,
+	description: `${exhibition.title}. An exhibition at Galerie ${venue.name}, ${venue.city}, ${dates}.`,
 	/** The preview image of a shared link: public/og-image.jpg */
 	image: {
 		path: "/og-image.jpg",
