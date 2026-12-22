@@ -6,71 +6,78 @@
 // always meet.
 
 import {
-	fixedRow,
+	barRows,
+	fixedRows,
 	linesStart,
 	rowBottom,
+	rowOfItem,
 	rowTop,
 	sectionRoom,
 	sectionStart,
-	soundRow,
-	textRow,
 	unitY,
 } from "./layout";
 import { soundSwitch } from "../../data/site";
 import { drawAll } from "./render";
 import { Sound } from "./sound";
-import { pixelScale, state, unitPixels, type RowName, type Section } from "./state";
+import {
+	pixelScale,
+	state,
+	unitPixels,
+	type ItemName,
+	type Section,
+	type SectionName,
+	type TickerName,
+} from "./state";
 
 interface TextActions {
-	/** A text row was activated, as by a click on it */
-	activateRow(row: number): void;
+	/** A text row was activated, as by a click on it, or on the button of a section */
+	activateRow(row: number, section?: SectionName): void;
 	closeSections(): void;
 	toggleSound(): void;
 }
 
 let root: HTMLElement | null = null;
 let soundButton: HTMLButtonElement | null = null;
-// The texts on the sound switch's row: the switch and the legal links
-let soundRowTexts: HTMLElement[] = [];
-let tickerTrack: HTMLElement | null = null;
-// The buttons and sections of the text rows, found once, by row name
-const toggles = new Map<string, HTMLElement>();
-const panels = new Map<string, HTMLElement>();
+// Every text of the rows, by name
+const items = new Map<ItemName, HTMLElement>();
+// The running lines, found once
+const tickerTracks = new Map<TickerName, HTMLElement>();
+// How each of them runs: the width of one round, its speed, and how far into the
+// round it is, all in CSS pixels
+const tickerRuns = new Map<TickerName, { round: number; speed: number; offset: number }>();
+// The sections' texts, by section name
+const panels = new Map<SectionName, HTMLElement>();
 // Heights of the sections in CSS pixels, as last measured
-const panelHeights = new Map<string, number>();
-
-const rowOfToggle = (element: HTMLElement) => textRow(element.dataset.row as RowName)?.index ?? -1;
+const panelHeights = new Map<SectionName, number>();
 
 /** Index of the text row with a keyboard-focused element, or -1 */
 export function focusedRow() {
 	const element = document.activeElement as HTMLElement | null;
 	if (!element?.matches(":focus-visible")) return -1;
-	if (element.closest("[data-sound-row]")) return soundRow();
-	return element.dataset.row ? rowOfToggle(element) : -1;
+	const item = element.closest<HTMLElement>("[data-item]")?.dataset.item;
+	return item ? rowOfItem(item as ItemName) : -1;
 }
 
 /** Swaps the colors of a row's texts, as the canvas swaps the colors behind them */
 export function highlightRow(i: number, on: boolean) {
 	for (const row of state.textRows) {
 		if (row.index !== i) continue;
-		toggles.get(row.name)?.toggleAttribute("data-highlighted", on);
+		for (const item of row.items) items.get(item)?.toggleAttribute("data-highlighted", on);
 	}
-	if (i !== soundRow()) return;
-	for (const text of soundRowTexts) text.toggleAttribute("data-highlighted", on);
 }
 
 export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 	root = element;
 	soundButton = root.querySelector<HTMLButtonElement>("[data-sound]");
-	soundRowTexts = [...root.querySelectorAll<HTMLElement>("[data-sound-row]")];
-	for (const button of root.querySelectorAll<HTMLElement>("[data-row]")) {
-		const name = button.dataset.row!;
-		toggles.set(name, button);
-		const content = root.querySelector<HTMLElement>(`#panel-${name}`);
-		if (content) panels.set(name, content);
+	for (const text of root.querySelectorAll<HTMLElement>(".row-text[data-item]")) {
+		items.set(text.dataset.item as ItemName, text);
+		const track = text.querySelector<HTMLElement>("[data-ticker-track]");
+		if (track) tickerTracks.set(text.dataset.item as TickerName, track);
+	}
+	for (const panel of root.querySelectorAll<HTMLElement>(".panel[data-panel]")) {
+		panels.set(panel.dataset.panel as SectionName, panel);
 	}
 
-	tickerTrack = root.querySelector<HTMLElement>("[data-ticker-track]");
 	if (soundButton) soundButton.hidden = false;
 	showSoundLabel();
 
@@ -86,8 +93,13 @@ export function attachTextLayer(element: HTMLElement, actions: TextActions) {
 			actions.toggleSound();
 			return;
 		}
-		const button = target.closest<HTMLElement>("[data-row]");
-		if (button) actions.activateRow(rowOfToggle(button));
+		const text = target.closest<HTMLElement>(".row-text[data-item]");
+		// The privacy and imprint words will link to pages; they open no section
+		if (!text || text.matches(".legal-part")) return;
+		const row = rowOfItem(text.dataset.item as ItemName);
+		const section = text.dataset.section as SectionName | undefined;
+		// A section's button without a row (the exhibition's, on phones) opens it directly
+		if (row >= 0 || section) actions.activateRow(row, section);
 	});
 
 	root.addEventListener("focusin", () => drawAll());
@@ -103,32 +115,77 @@ export function showSoundLabel() {
 	if (soundButton) soundButton.textContent = Sound.playing ? soundSwitch.off : soundSwitch.on;
 }
 
+// Repeats each running line until the screen is full and one more copy, so that
+// the line never has a gap, and sets its speed: as many title font sizes per
+// second as --ticker-speed says, times the line's own factor (--date-speed etc.).
+function fillTickers() {
+	const title = tickerTracks.get("title")?.firstElementChild as HTMLElement | undefined;
+	if (!title) return;
+	const styles = getComputedStyle(title);
+	const custom = getComputedStyle(root!);
+	const factor = (name: string) => parseFloat(custom.getPropertyValue(name)) || 1;
+	const speed = factor("--ticker-speed");
+	const pixelsPerSecond = parseFloat(styles.fontSize) * speed;
+	for (const [name, track] of tickerTracks) {
+		const first = track.firstElementChild as HTMLElement;
+		const round = first.getBoundingClientRect().width;
+		if (round === 0) continue;
+		const copies = Math.ceil(window.innerWidth / round) + 1;
+		while (track.children.length > copies) track.lastElementChild!.remove();
+		while (track.children.length < copies) {
+			const copy = first.cloneNode(true) as HTMLElement;
+			copy.setAttribute("aria-hidden", "true"); // not read twice
+			track.append(copy);
+		}
+		// After a resize the line carries on from the same place in its text
+		const before = tickerRuns.get(name);
+		const offset = before ? (before.offset / before.round) * round : 0;
+		tickerRuns.set(name, { round, speed: pixelsPerSecond * factor(`--${name}-speed`), offset });
+	}
+	moveTickers(0);
+}
+
+// Moves the running lines on by the given time, called with every frame. This is
+// done here rather than by a CSS animation, which Safari on phones can stall or
+// restart when a tapped bar changes its colors.
+export function moveTickers(seconds: number) {
+	for (const [name, run] of tickerRuns) {
+		run.offset = (run.offset + run.speed * seconds) % run.round;
+		tickerTracks.get(name)!.style.transform = `translate3d(${-run.offset}px, 0, 0)`;
+	}
+}
+
 // Sets the unit for the CSS, in CSS pixels, and shows the texts
 export function applyUnit() {
 	document.documentElement.style.setProperty("--unit", `${unitPixels()}px`);
+	fillTickers();
 	root?.toggleAttribute("data-ready", true);
 }
 
-/** Height of the running line with its space above and below, as CSS sets it, in CSS pixels */
-export const tickerHeight = () => tickerTrack?.getBoundingClientRect().height ?? 0;
+/** Heights of the running lines with their space above and below, as CSS sets them, in CSS pixels */
+export function tickerHeights() {
+	const heights: Partial<Record<TickerName, number>> = {};
+	for (const [name, track] of tickerTracks) heights[name] = track.getBoundingClientRect().height;
+	return heights;
+}
 
 // The height of each section, in units, from the laid out HTML of its texts. A
 // text longer than the room on the screen scrolls inside its section.
 export function measureSections() {
 	const unit = unitPixels();
 	for (const section of state.sections) {
-		const { name } = section.textRow;
-		const content = panels.get(name);
-		if (!content) {
-			section.units = 0;
-			continue;
-		}
 		const room = Math.floor(sectionRoom(section) * 10) / 10;
-		content.style.maxHeight = `${room * unit}px`;
-		content.toggleAttribute("data-scrolls", content.scrollHeight > content.clientHeight + 1);
-		const height = content.getBoundingClientRect().height;
-		panelHeights.set(name, height);
-		section.units = Math.min(room, Math.round((height / unit) * 10) / 10);
+		let tallest = 0;
+		for (const name of section.panels) {
+			const content = panels.get(name);
+			if (!content) continue;
+			content.style.maxHeight = `${room * unit}px`;
+			content.toggleAttribute("data-scrolls", content.scrollHeight > content.clientHeight + 1);
+			const height = content.getBoundingClientRect().height;
+			panelHeights.set(name, height);
+			tallest = Math.max(tallest, height);
+		}
+		section.units = Math.min(room, Math.round((tallest / unit) * 10) / 10);
 	}
 }
 
@@ -136,14 +193,15 @@ export function measureSections() {
 // keyboard or assistive technology; focus inside it returns to its button.
 export function syncPanels() {
 	for (const section of state.sections) {
-		const { name } = section.textRow;
-		const content = panels.get(name);
-		const button = toggles.get(name);
-		if (!section.open && content?.contains(document.activeElement)) {
-			button?.focus({ preventScroll: true });
+		for (const name of section.panels) {
+			const content = panels.get(name);
+			const button = items.get(name as ItemName); // the repeated text has no button
+			if (!section.open && content?.contains(document.activeElement)) {
+				button?.focus({ preventScroll: true });
+			}
+			if (content) content.inert = !section.open;
+			button?.setAttribute("aria-expanded", String(section.open));
 		}
-		if (content) content.inert = !section.open;
-		button?.setAttribute("aria-expanded", String(section.open));
 	}
 }
 
@@ -170,20 +228,34 @@ export function placeText() {
 	if (!root || !state.fontsLoaded) return;
 	// Read once, as each read after a change of style would make the browser lay out again
 	const scale = pixelScale();
-	const fixed = fixedRow();
+	const fixed = fixedRows();
+	// Rows that slide under a fixed row must not show their texts there
+	const topFixed = state.textRows.find((r) => r.fixed === "top");
+	const bottomFixed = state.textRows.find((r) => r.fixed === "bottom");
+	const topEdge = topFixed ? rowBottom(topFixed.index) : 0;
+	const bottomEdge = bottomFixed ? rowTop(bottomFixed.index) : unitY(barRows().top);
 
 	for (const row of state.textRows) {
-		const button = toggles.get(row.name);
-		if (!button) continue;
-		placeOnRow(button, row.index, scale);
-		// A row that has moved under the fixed row must not show its text there
-		const covered = fixed < 0 || row.fixed ? 0 : (rowBottom(fixed) - rowTop(row.index)) / scale;
-		button.style.clipPath = covered > 0 ? `inset(${covered}px 0 0 0)` : "";
+		const covered = fixed.includes(row.index)
+			? { above: 0, below: 0 }
+			: {
+					above: Math.max(0, (topEdge - rowTop(row.index)) / scale),
+					below: Math.max(0, (rowBottom(row.index) - bottomEdge) / scale),
+				};
+		for (const item of row.items) {
+			const text = items.get(item);
+			if (!text) continue;
+			placeOnRow(text, row.index, scale);
+			text.style.clipPath =
+				covered.above > 0 || covered.below > 0
+					? `inset(${covered.above}px 0 ${covered.below}px 0)`
+					: "";
+		}
 	}
 	for (const section of state.sections) {
-		const { name } = section.textRow;
-		const content = panels.get(name);
-		if (content) placePanel(content, section, panelHeights.get(name) ?? 0, scale);
+		for (const name of section.panels) {
+			const content = panels.get(name);
+			if (content) placePanel(content, section, panelHeights.get(name) ?? 0, scale);
+		}
 	}
-	for (const text of soundRowTexts) placeOnRow(text, soundRow(), scale);
 }

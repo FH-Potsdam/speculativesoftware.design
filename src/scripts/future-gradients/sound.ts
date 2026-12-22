@@ -4,10 +4,15 @@
 
 import {
 	BRIGHT,
+	BURST_DARK,
 	BURST_FALL,
 	BURST_GRIT,
 	BURST_HITS,
+	BURST_INTERVAL,
 	BURST_PITCH,
+	BURST_RESONANCE,
+	BURST_RUMBLE,
+	BURST_TONE,
 	BURST_VOLUME,
 	DARK,
 	DARK_BOOST,
@@ -23,6 +28,7 @@ import {
 	VOLUME,
 	WHISTLE,
 } from "./config";
+import { between, pick } from "./random";
 
 /** What lies under the cursor, or null away from the gradients */
 export interface SoundSample {
@@ -139,16 +145,33 @@ function apply({ band, muffle, volume, panner }: Chain, settings: Settings, time
 }
 
 // Curve that clips a signal hard, which makes it harsh
-const distortion = Float32Array.from({ length: 1025 }, (_, n) =>
-	Math.tanh(BURST_GRIT * (n / 512 - 1)),
-);
+const distortion = (grit: number) =>
+	Float32Array.from({ length: 1025 }, (_, n) => Math.tanh(grit * (n / 512 - 1)));
+
+const WAVES = ["sawtooth", "square", "triangle"] as const;
+
+// The values of one burst, new every time, so that no two sound alike. Pitches
+// are spread evenly as heard.
+const randomBurst = () => ({
+	pitch: mixPitch(...BURST_PITCH, Math.random()),
+	fall: mixPitch(...BURST_FALL, Math.random()),
+	interval: between(BURST_INTERVAL),
+	waves: [pick(WAVES), pick(WAVES)] as const,
+	grit: between(BURST_GRIT),
+	hits: Math.round(between(BURST_HITS)),
+	rumble: between(BURST_RUMBLE),
+	dark: mixPitch(...BURST_DARK, Math.random()),
+	resonance: between(BURST_RESONANCE),
+	tone: mixPitch(...BURST_TONE, Math.random()),
+});
 
 // A burst of the given length, starting at the given time of the audio clock
 function playBurst({ context, noise, power }: Chain, time: number, duration: number) {
+	const values = randomBurst();
 	const end = time + duration;
 	const falling = (param: AudioParam, from: number) => {
 		param.setValueAtTime(from, time);
-		param.exponentialRampToValueAtTime(from * BURST_FALL, end);
+		param.exponentialRampToValueAtTime(from * values.fall, end);
 	};
 	const lowpass = (frequency: number, q: number) => {
 		const filter = context.createBiquadFilter();
@@ -165,42 +188,40 @@ function playBurst({ context, noise, power }: Chain, time: number, duration: num
 
 	const together = level(0.4);
 	// Two low voices that grind against each other...
-	const voices = (
-		[
-			["sawtooth", BURST_PITCH],
-			["square", BURST_PITCH * 1.41],
-		] as const
-	).map(([type, pitch]) => {
+	const voices = values.waves.map((type, n) => {
 		const voice = context.createOscillator();
 		voice.type = type;
-		falling(voice.frequency, pitch);
+		falling(voice.frequency, values.pitch * values.interval ** n);
 		voice.connect(together);
 		return voice;
 	});
 	// ...and a rumble of noise
 	const rumble = loopNoise(context, noise);
-	const dark = lowpass(900, 8);
-	falling(dark.frequency, 900);
-	rumble.connect(dark).connect(level(3)).connect(together);
+	const dark = lowpass(values.dark, values.resonance);
+	falling(dark.frequency, values.dark);
+	rumble.connect(dark).connect(level(values.rumble)).connect(together);
 
 	const grit = context.createWaveShaper();
-	grit.curve = distortion;
+	grit.curve = distortion(values.grit);
 	grit.oversample = "4x";
 
 	// The hits: each starts abruptly, holds and breaks off, quieter than the last
 	const hits = level(0);
-	const step = duration / BURST_HITS;
-	for (let k = 0; k < BURST_HITS; k++) {
+	// A short burst has room for fewer hits
+	const count = Math.max(1, Math.min(values.hits, Math.floor(duration / 0.025)));
+	const step = duration / count;
+	for (let k = 0; k < count; k++) {
 		const start = time + k * step;
-		const loudness = BURST_VOLUME * (1 - (0.7 * k) / BURST_HITS);
+		const loudness = BURST_VOLUME * (1 - (0.7 * k) / count) * between([0.6, 1]);
+		const held = step * between([0.3, 0.7]);
 		hits.gain.setValueAtTime(k === 0 ? 0 : BURST_VOLUME * 0.05, start);
 		hits.gain.linearRampToValueAtTime(loudness, start + 0.004);
-		hits.gain.setValueAtTime(loudness, start + step * 0.5);
-		hits.gain.linearRampToValueAtTime(BURST_VOLUME * 0.05, start + step * 0.65);
+		hits.gain.setValueAtTime(loudness, start + held);
+		hits.gain.linearRampToValueAtTime(BURST_VOLUME * 0.05, start + held + step * 0.15);
 	}
 	hits.gain.linearRampToValueAtTime(0, end);
 
-	together.connect(grit).connect(lowpass(1400, 1)).connect(hits).connect(power);
+	together.connect(grit).connect(lowpass(values.tone, 1)).connect(hits).connect(power);
 	for (const source of [...voices, rumble]) {
 		source.start(time);
 		source.stop(end);

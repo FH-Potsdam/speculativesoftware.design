@@ -1,15 +1,22 @@
 import {
 	BAR_LINE_WIDTH,
 	BAR_LINES,
-	BAR_ROWS_BELOW,
-	BAR_UNITS,
 	GRID_MARGIN,
 	INVERT_FADE,
 	PHONE_BAR_LINE_WIDTH,
 	PHONE_BAR_LINES,
 } from "./config";
-import { firstCenter, strengthAt } from "./gradient";
-import { fixedRow, isTextRow, rowAt, rowBottom, rowTop, sectionStart, unitY } from "./layout";
+import { firstCenter, strengthAt, type Gradient } from "./gradient";
+import {
+	barRows,
+	fixedRows,
+	isTextRow,
+	rowAt,
+	rowBottom,
+	rowTop,
+	sectionStart,
+	unitY,
+} from "./layout";
 import { pixelScale, secondsSince, state, view, type Section } from "./state";
 import { focusedRow, highlightRow, placeText } from "./text-layer";
 
@@ -40,12 +47,21 @@ const invert = (strength: number, level: number) => strength + level * (1 - 2 * 
 
 /** Strength of the blue a gradient row shows at a horizontal position (share of the screen width) */
 export function shownStrength(i: number, x: number, hovered: number) {
-	return invert(strengthAt(state.rows[i]!, x, state.scrolled), rowInversion(i, hovered));
+	// While a glitch divides the row, what lies across its middle counts
+	const piece = state.looks[i]?.find(({ to }) => to >= 0.5);
+	if (piece?.solid !== undefined) return piece.solid; // white or blue, hovered or not
+	const row = piece?.gradient ?? state.rows[i]!;
+	return invert(strengthAt(row, x, state.scrolled), rowInversion(i, hovered));
+}
+
+// Blue behind a text row, white while it is highlighted; an inverted row the other way round
+function textRowStrength(i: number, highlighted: boolean) {
+	return highlighted === Boolean(state.slots[i]?.textRow?.inverted) ? 1 : 0;
 }
 
 function drawTextRow(i: number, top: number, bottom: number, hovered: number) {
 	const highlighted = isHighlighted(i, hovered);
-	view.ctx.fillStyle = blueAt(highlighted ? 0 : 1);
+	view.ctx.fillStyle = blueAt(textRowStrength(i, highlighted));
 	view.ctx.fillRect(0, top, view.canvas.width, bottom - top);
 	highlightRow(i, highlighted);
 }
@@ -61,21 +77,9 @@ function drawSection(section: Section) {
 
 // --- Rows -------------------------------------------------------------------
 
-function drawRow(i: number, hovered: number) {
+// Draws a gradient across the screen, from top over the given height
+function paintGradient(row: Gradient, top: number, height: number, level: number) {
 	const { canvas, ctx } = view;
-	const row = state.rows[i];
-	const top = rowTop(i);
-	const bottom = rowBottom(i);
-	const height = bottom - top;
-
-	if (!row || top >= canvas.height) return; // pushed off screen by a section
-
-	if (isTextRow(i)) {
-		drawTextRow(i, top, bottom, hovered);
-		return;
-	}
-
-	const level = rowInversion(i, hovered);
 	const shade = (strength: number, alpha?: number) => blueAt(invert(strength, level), alpha);
 
 	ctx.fillStyle = shade(row.background.value);
@@ -106,6 +110,38 @@ function drawRow(i: number, hovered: number) {
 	}
 }
 
+function drawRow(i: number, hovered: number) {
+	const { canvas, ctx } = view;
+	const row = state.rows[i];
+	const top = rowTop(i);
+	const bottom = rowBottom(i);
+	const height = bottom - top;
+
+	if (!row || top >= canvas.height) return; // pushed off screen by a section
+
+	if (isTextRow(i)) {
+		drawTextRow(i, top, bottom, hovered);
+		return;
+	}
+
+	const level = rowInversion(i, hovered);
+	const pieces = state.looks[i];
+	if (!pieces) {
+		paintGradient(row, top, height, level);
+		return;
+	}
+	// A glitch: the row shows one or several pieces instead
+	for (const { from, to, solid, gradient } of pieces) {
+		const y = Math.round(top + from * height);
+		const pieceHeight = Math.round(top + to * height) - y;
+		if (solid === undefined) paintGradient(gradient ?? row, y, pieceHeight, level);
+		else {
+			ctx.fillStyle = blueAt(solid);
+			ctx.fillRect(0, y, canvas.width, pieceHeight);
+		}
+	}
+}
+
 // The line bar is fixed to the screen and lies on top of the rows. Each line
 // takes the opposite of what is behind it: white on blue and blue on white. The
 // outer lines keep the side margin to the screen edges.
@@ -117,9 +153,9 @@ function drawLineBar(hovered: number) {
 	const width = state.isMobile ? PHONE_BAR_LINE_WIDTH * scale : Math.round(BAR_LINE_WIDTH * scale);
 	const margin = Math.round(GRID_MARGIN * scale);
 	const step = (canvas.width - 2 * margin - width) / (lines - 1);
-	const base = state.unitCount - BAR_ROWS_BELOW;
-	const bottom = unitY(base);
-	const top = unitY(base - BAR_UNITS);
+	const bar = barRows();
+	const bottom = unitY(bar.bottom);
+	const top = unitY(bar.top);
 
 	const lineLeft = (n: number) => Math.round(margin + n * step);
 
@@ -133,7 +169,7 @@ function drawLineBar(hovered: number) {
 		const to = Math.min(bottom, rowBottom(i));
 		if (to <= from) continue;
 		// A text row is the same behind every line
-		const text = isTextRow(i) ? (isHighlighted(i, hovered) ? 0 : 1) : null;
+		const text = isTextRow(i) ? textRowStrength(i, isHighlighted(i, hovered)) : null;
 		for (let n = 0; n < lines; n++) {
 			const left = lineLeft(n);
 			const strength = text ?? shownStrength(i, (left + width / 2) / canvas.width, hovered);
@@ -143,10 +179,9 @@ function drawLineBar(hovered: number) {
 	}
 }
 
-// What lies on top of the rows: the fixed row of the phone format and the line bar
+// What lies on top of the rows: the fixed rows and the line bar
 function drawOnTop(hovered: number) {
-	const fixed = fixedRow();
-	if (fixed >= 0) drawRow(fixed, hovered);
+	for (const i of fixedRows()) drawRow(i, hovered);
 	drawLineBar(hovered);
 }
 
@@ -165,23 +200,24 @@ export function redrawRow(i: number) {
 	drawOnTop(hovered);
 }
 
-// The horizontal line is hidden over the text rows, where it would cross the texts
-export function showHorizontalLine(y: number) {
-	view.crossH.toggleAttribute("data-visible", !isTextRow(rowAt(y)));
+// The horizontal line is shown everywhere. A text row under the cursor turns white,
+// so the blue line shows on it too.
+export function showHorizontalLine() {
+	view.crossH.toggleAttribute("data-visible", true);
 }
 
 export function drawAll() {
 	if (state.slots.length === 0) return;
-	const fixed = fixedRow();
+	const fixed = fixedRows();
 	const hovered = hoveredRow();
 	for (let i = 0; i < state.slots.length; i++) {
-		if (i !== fixed) drawRow(i, hovered);
+		if (!fixed.includes(i)) drawRow(i, hovered);
 	}
 	state.sections.forEach(drawSection);
 	drawOnTop(hovered);
 	placeText();
 	// Rows can move under a resting mouse
 	if (view.crossV.hasAttribute("data-visible") && state.pointerY !== null) {
-		showHorizontalLine(state.pointerY);
+		showHorizontalLine();
 	}
 }
