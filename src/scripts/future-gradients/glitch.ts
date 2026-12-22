@@ -15,7 +15,9 @@ import {
 	GLITCH_ROW_BOOST,
 	GLITCH_ROW_FIELD,
 	GLITCH_ROW_STRETCH,
+	GLITCH_ROW_SWAP_RATIO,
 	GLITCH_ROWS,
+	GLITCH_SHIFT_RETENTION,
 	GLITCH_STRIP_SHIFT,
 	GLITCH_STRIP_WIDTH,
 	GLITCH_TEAR_BLOCK,
@@ -201,8 +203,27 @@ function cut(near: number) {
 	onFlicker(1 - light);
 }
 
+// Keep the last visible cut's displacement on the gradients themselves, not the sampled strips.
+function retainDisplacement() {
+	const { rows, strips } = state;
+	for (const [i, strip] of strips) {
+		const row = rows[i]!;
+		row.offset = (row.offset + strip.shift * GLITCH_SHIFT_RETENTION) % row.period;
+	}
+
+	// Pair only adjacent torn rows, so no gradient moves twice or crosses a text bar.
+	for (let i = 0; i + 1 < state.slots.length; i++) {
+		if (!strips.has(i) || !strips.has(i + 1)) continue;
+		if (Math.random() < GLITCH_ROW_SWAP_RATIO) {
+			[rows[i], rows[i + 1]] = [rows[i + 1]!, rows[i]!];
+		}
+		i++;
+	}
+}
+
 function clear() {
 	if (!root.hasAttribute("data-glitch")) return false;
+	retainDisplacement();
 	root.removeAttribute("data-glitch");
 	resetLetters();
 	root.style.removeProperty("--tear-left");
