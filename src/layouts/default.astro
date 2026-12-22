@@ -1,6 +1,6 @@
 ---
 import { Font } from "astro:assets";
-import { STAGING } from "astro:env/server";
+import { PREVIEW_URL, STAGING } from "astro:env/server";
 import { colors, exhibition, site, studio } from "../data/site";
 import "../styles/globals.css";
 
@@ -24,9 +24,10 @@ const {
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = article?.image || { ...site.image, src: site.image.path };
+const imageOrigin = STAGING && PREVIEW_URL ? PREVIEW_URL : Astro.site;
 const shareImage = new URL(
 	typeof image === "string" ? image : image.src,
-	import.meta.env.DEV ? Astro.url : Astro.site,
+	import.meta.env.DEV ? Astro.url : imageOrigin,
 );
 ---
 
