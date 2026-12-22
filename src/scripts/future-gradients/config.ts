@@ -83,8 +83,8 @@ export const DARK_BOOST = 0.9; // extra loudness for low pitches, which sound qu
 export const STEREO = 0.8; // how far the sound moves to the left and right
 export const NEUTRAL = { frequency: 1100, q: SOFT, volume: 0.14, pan: 0 }; // away from gradients: pitch in hertz, narrowness, loudness, left (-1) to right (1)
 
-// Burst of distorted noise when a text row is clicked and with each flash of a
-// glitch. Every burst draws new values from these ranges, [least, most].
+// Burst of distorted noise when a text row is clicked.
+// Every burst draws values from these ranges, [least, most].
 export const BURST_VOLUME = 0.3; // loudness, the same for all
 export const BURST_PITCH = [40, 260] as const; // pitch at the start, in hertz...
 export const BURST_FALL = [0.25, 1.8] as const; // ...and the share of it at the end: below 1 it falls
@@ -97,6 +97,14 @@ export const BURST_RESONANCE = [2, 18] as const; // ...and how much it rings the
 export const BURST_TONE = [700, 5000] as const; // highest pitch of the whole burst, in hertz
 export const NOISE_DUCK = 0.85; // how far the noise steps back for the burst
 
+// Electrical buzz and a short crackle when a tube loses power.
+export const TUBE_HUM = 30; // hertz, twice the mains frequency
+export const TUBE_VOLUME = 0.015; // peak gain of the buzz
+export const TUBE_CRACKLE = 0.52; // peak gain of the noise at each strike
+export const TUBE_CROSSOVER = 1800; // hertz separating the buzz and the crackle
+export const TUBE_DECAY = 0.02; // seconds for the crackle to decay by about two thirds
+export const TUBE_RESPONSE = 0.003; // seconds for the gains to follow a power change
+
 export const GLIDE = 0.04; // seconds the sound takes to follow a change
 export const FADE = 0.15; // seconds to fade in or out when switched
 export const NOISE_SECONDS = 6; // length of the noise that is repeated
@@ -107,23 +115,42 @@ export const BLINK_EVERY = 5; // seconds from the start of one run to the next
 export const BLINK_LENGTH = 1; // seconds a run takes...
 export const BLINK_COUNT = 3; // ...and the blinks in it
 
-// Glitch after a click on a gradient row. Times in seconds, [least, most].
-export const GLITCH_DELAY = [1, 3] as const; // from the click to the start
-export const GLITCH_DURATION = [0.2, 3] as const; // how long it lasts
-export const GLITCH_FLASH = [0.04, 0.16] as const; // one flash
-export const GLITCH_GAP = [0.04, 0.14] as const; // between the flashes of a stutter
-export const GLITCH_PAUSE = [0.3, 0.8] as const; // a longer hesitation...
-export const GLITCH_PAUSE_CHANCE = 0.25; // ...and how often it comes
-// Faster flashing of large areas can set off seizures in people with
-// photosensitive epilepsy. Accessibility guidelines (WCAG 2.3.1) allow three
-// flashes in any one second.
-export const GLITCH_MAX_FLASHES = 3;
-export const GLITCH_MIN_SHARE = 0.1; // fewest gradient rows a glitch hits, as a share of all
-export const GLITCH_MISS = 0.2; // chance that a row misses a flash
-// The third glitch divides the large fields of rows anew with every flash
-export const GLITCH_MIN_PART = 0.5; // smallest part of a field that is divided
-export const GLITCH_FEWER = [0.15, 0.6] as const; // it gets this share of its rows...
-export const GLITCH_MORE = [1.6, 2.6] as const; // ...or this many times as many
+// Visual glitches. Ranges are [least, most].
+export const GLITCH_OPENING_DELAY = 8; // seconds before the first glitch interval starts
+export const GLITCH_INTERVAL = [2, 5] as const; // seconds between bursts at the edge
+export const GLITCH_DURATION = [0.28, 0.95] as const; // seconds a burst lasts
+export const GLITCH_CALM = 3; // seconds without glitches after a click or tap, before the next interval
+export const GLITCH_CENTER_RATE = 2.25; // interval countdown speed at the center, as a multiple of the edge speed
+// Each step recuts the canvas and sets the opacity of faulty tube segments (0 = dark, 1 = lit).
+export const GLITCH_TUBE_FLICKER = [0.08, 0.72, 0.16] as const;
+export const GLITCH_ROWS = [16, 22] as const; // affected gradient rows per cut at the edge
+export const GLITCH_ROW_BOOST = 1.8; // row count multiplier at the center
+export const GLITCH_ROW_FIELD = 0.7; // furthest band from the middle, as a share of stage height
+export const GLITCH_BAND_ROWS = [5, 10] as const; // adjacent rows that repeat one gradient
+export const GLITCH_GROUP_ROWS = [2, 4] as const; // gradient rows sharing one enlarged row per cut
+export const GLITCH_ROW_STRETCH = [0.15, 0.55] as const; // share of each neighbor's height given to the enlarged row
+export const GLITCH_TEAR_WIDTH = [0.65, 0.8] as const; // share of the screen cut through all three tickers
+export const GLITCH_TEAR_ROWS = [6, 11] as const; // extra rows above and below the tickers
+export const GLITCH_TEAR_BLOCK = [0.07, 0.14] as const; // block width in the central tear, in screen widths
+export const GLITCH_STRIP_WIDTH = [0.45, 0.95] as const; // share of stage width
+export const GLITCH_STRIP_SHIFT = [0.16, 0.46] as const; // sideways displacement as a share of stage width
+export const GLITCH_SHIFT_RETENTION = 0.6; // share of the last cut's shift kept by each affected gradient
+export const GLITCH_ROW_SWAP_RATIO = 0.3; // chance that a pair of adjacent affected gradients trades places
+export const GLITCH_DRIFT = [-0.06, 0.06] as const; // additional sideways shift per row, in stage widths
+export const GLITCH_BLOCK_WIDTH = [0.008, 0.045] as const; // pixel block width as a share of stage width
+export const GLITCH_LEVELS = 4; // shades from white to blue in each band
+export const GLITCH_TRANSLUCENT_RATIO = 0.3; // probability that an overlay block is translucent
+export const GLITCH_OPACITY = [0.2, 0.6] as const; // opacity of translucent blocks, from 0 to 1
+export const GLITCH_CONTRAST = 2.4; // contrast multiplier about the midpoint of the gradient
+export const GLITCH_CENTER_STRENGTH = 1.8; // multiplier for displacement and block width at the center
+export const GLITCH_TUBE_SPACING = [4, 8] as const; // characters between faulty sections
+export const GLITCH_TUBE_LENGTH = [0.8, 1.9] as const; // characters that lose power together
+export const GLITCH_TUBE_BREAK = [28, 62] as const; // height of the interruption, percent from the top of the letter
+export const GLITCH_TUBE_GAP = 0.09; // height of the interruption in em
+export const GLITCH_TUBE_WEIGHT = [400, 1000] as const; // dim and bright stroke weights in Monaspace Argon
+export const GLITCH_TICKER_JUMP = [0.08, 0.2] as const; // horizontal jump per cut, as a share of each line's repeat width
+export const GLITCH_TICKER_LETTERS = 10; // letters displaced per line and cut
+export const GLITCH_TITLE_SHIFT = [10, 30] as const; // offsets in title CSS pixels, scaled by each line's font size
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column

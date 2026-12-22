@@ -111,14 +111,16 @@ function setOpen(section: Section, open: boolean) {
 // whether any of them moves.
 function setSections(open: (section: Section) => boolean) {
 	const moving = state.sections.map((section) => setOpen(section, open(section))).includes(true);
-	if (moving) syncPanels();
+	if (moving) {
+		Glitch.settle();
+		syncPanels();
+	}
 	return moving;
 }
 
 // Clicking a text row inverts all gradient rows. The button of a section also
 // opens or closes it; a click anywhere outside of an open section closes it.
-// Clicking a gradient row gives it a new random gradient and, a moment later,
-// sets off a glitch.
+// Clicking a gradient row gives it a new random gradient.
 function activateRow(i: number, name?: SectionName) {
 	if (isTextRow(i)) {
 		state.invertedAt = performance.now();
@@ -127,7 +129,6 @@ function activateRow(i: number, name?: SectionName) {
 		if (!state.silent) Sound.burst(INVERT_FADE);
 	} else if (i >= 0) {
 		state.rows[i] = createGradient(state.scrolled);
-		Glitch.schedule();
 	}
 
 	// The button of a text opens its section. So does the blue of its row, except
@@ -209,6 +210,7 @@ function updateLayout(unitCount = state.unitCount) {
 }
 
 function resize() {
+	Glitch.clear();
 	const { canvas } = view;
 	canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
 	canvas.height = Math.round(canvas.clientHeight * devicePixelRatio);
@@ -234,15 +236,16 @@ function evolve(time: number) {
 	// Seconds since the last frame, counted as one at most
 	const gap = state.lastFrame === null ? 0 : Math.min((time - state.lastFrame) / 1000, 1);
 	state.lastFrame = time;
-	// The running lines also move while the rows hold their opening state
-	if (!reducedMotion.matches) moveTickers(gap);
+	const glitchChanged = Glitch.advance(gap);
+	const paused = reducedMotion.matches || Glitch.active;
+	if (!paused) moveTickers(gap);
 	// Time spent holding the opening state does not move or change the rows. It
 	// follows the clock even if frames come slowly, but stands still while the
 	// page is out of sight.
 	const held = Math.min(state.holdLeft, gap);
 	state.holdLeft -= held;
 	// After a long gap, as when switching tabs, the rows must not jump
-	const seconds = reducedMotion.matches ? 0 : Math.min(gap - held, 0.1);
+	const seconds = paused ? 0 : Math.min(gap - held, 0.1);
 	if (seconds > 0) {
 		for (const row of state.rows) advanceRow(row, seconds);
 		if (!userIsScrolling()) state.scrolled += AUTO_SPEED * seconds;
@@ -251,7 +254,7 @@ function evolve(time: number) {
 	// end, to draw where they come to rest. Otherwise only the gradient rows, and
 	// only if they have changed.
 	const moving = settling();
-	if (moving || state.settling) {
+	if (moving || state.settling || glitchChanged) {
 		updateShifts();
 		drawAll();
 	} else if (seconds > 0 || state.scrolled !== state.drawnScrolled) {
@@ -289,6 +292,7 @@ function hideCross() {
 
 // Scrolling moves all rows in the same direction, each at its own pace
 function scrollRows(pixels: number) {
+	if (Glitch.active && Glitch.settle()) drawAll();
 	state.userScrolledAt = performance.now();
 	state.scrolled += pixels / view.canvas.clientWidth;
 }
@@ -377,6 +381,20 @@ function listen() {
 	window.addEventListener("pointerup", release);
 	window.addEventListener("pointercancel", release);
 
+	window.addEventListener(
+		"click",
+		(event) => {
+			if ((!state.dragged || event.detail === 0) && Glitch.settle()) drawAll();
+		},
+		{ capture: true },
+	);
+
+	const clearGlitch = () => {
+		if (Glitch.clear()) drawAll();
+	};
+	document.addEventListener("visibilitychange", clearGlitch);
+	reducedMotion.addEventListener("change", clearGlitch);
+
 	canvas.addEventListener("click", (event) => {
 		if (state.dragged) return; // the end of a drag is not a click
 		const i = rowAt(event.clientY);
@@ -406,8 +424,7 @@ function loadFonts() {
 	const family = (name: string) => styles.getPropertyValue(name).trim();
 	const fonts = [`600 1em ${family("--font-display")}`, `400 1em ${family("--font-mono")}`];
 	// The texts are shown once their fonts have loaded, so that they do not change
-	// size in front of the visitor. A font that fails to load leaves its fallback,
-	// which the sizes in globals.css (fitted to Geist Mono) fit only roughly.
+	// size in front of the visitor. If a font does not load, use its fallback.
 	void Promise.allSettled(fonts.map((font) => document.fonts.load(font))).then(() => {
 		state.fontsLoaded = true;
 		updateLayout();
@@ -435,10 +452,7 @@ function start() {
 	syncPanels();
 	listen();
 	Sound.onChange = showSoundLabel;
-	Glitch.onChange = () => {
-		drawGradientRows();
-		updateSound();
-	};
+	Glitch.attach(root, Sound.flicker);
 	resize();
 	loadFonts();
 	requestAnimationFrame(evolve);

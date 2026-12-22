@@ -38,8 +38,8 @@ export interface PageModel {
 	tickers: PageTicker[];
 	/** Labels of the sound switch while the sound is off and on; the script swaps them */
 	sound: typeof soundSwitch;
-	/** The bar at the bottom; a link once it has an address */
-	legal: typeof legal & { column: number };
+	/** The links in the bottom bar and their starting column */
+	legal: { links: typeof legal; column: number };
 }
 
 /** Splits a text into paragraphs at "\n\n" and into lines at "\n" */
@@ -95,6 +95,6 @@ export function homeModel(): PageModel {
 			{ id: "subtitle", text: exhibition.subtitle, decorative: true },
 		],
 		sound: soundSwitch,
-		legal: { ...legal, column: 8 },
+		legal: { links: legal, column: 8 },
 	};
 }

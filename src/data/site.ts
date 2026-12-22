@@ -64,14 +64,10 @@ export const participants = {
 };
 
 /** The bar at the bottom. It does not open a section. */
-export const legal = {
-	text: "Privacy｜Imprint",
-	/** The same two words apart, as phones show them: center and right in the bottom bar */
-	privacy: "Privacy",
-	imprint: "Imprint",
-	// TODO: the address of the page it will link to. Without one, the bar is plain text.
-	href: undefined as string | undefined,
-};
+export const legal = [
+	{ text: "Privacy", href: "https://www.fh-potsdam.de/datenschutz" },
+	{ text: "Imprint", href: "https://www.fh-potsdam.de/impressum" },
+];
 
 const { dates, venue } = exhibition;
 

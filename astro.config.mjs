@@ -15,13 +15,13 @@ export default defineConfig({
 	fonts: [
 		{
 			provider: fontProviders.local(),
-			name: "BDO Grotesk",
+			name: "Mona Sans",
 			cssVariable: "--font-display",
 			fallbacks: ["Arial", "sans-serif"],
 			options: {
 				variants: [
 					{
-						src: ["./src/assets/fonts/BDOGrotesk-DemiBold.woff2"],
+						src: ["./src/assets/fonts/mona-sans-semibold.woff2"],
 						weight: 600,
 						style: "normal",
 					},
@@ -30,14 +30,14 @@ export default defineConfig({
 		},
 		{
 			provider: fontProviders.local(),
-			name: "Geist Mono",
+			name: "Monaspace Argon",
 			cssVariable: "--font-mono",
 			fallbacks: ["monospace"],
 			options: {
 				variants: [
 					{
-						src: ["./src/assets/fonts/GeistMono-Regular.woff2"],
-						weight: 400,
+						src: ["./src/assets/fonts/monaspace-argon-variable.woff2"],
+						weight: "200 800",
 						style: "normal",
 					},
 				],
