@@ -40,8 +40,6 @@
 
 @layer base {
 	:root {
-		--blue: #0000ff;
-		--white: #ffffff;
 		--cross-width: 2px;
 		/* Body text in rem follows the visitor's default font size. */
 		--body-size: 0.975rem;

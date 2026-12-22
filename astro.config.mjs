@@ -8,6 +8,12 @@ export default defineConfig({
 		schema: {
 			// Build with STAGING=true to keep search engines from indexing the site
 			STAGING: envField.boolean({ context: "server", access: "public", default: false }),
+			PREVIEW_URL: envField.string({
+				context: "server",
+				access: "public",
+				optional: true,
+				url: true,
+			}),
 		},
 	},
 	// The page is small: with its styles inside, it can be painted right away

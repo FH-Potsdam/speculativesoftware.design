@@ -64,11 +64,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm run build
-        env:
-          STAGING: "true"
-
       - name: Name the site
         id: site
         run: .github/scripts/preview-site-name.sh "$BRANCH" >> "$GITHUB_OUTPUT"
@@ -84,6 +79,15 @@ jobs:
             1) pnpm dlx "$BUNNY_CLI" sites create "$SITE" --no-link < /dev/null ;;
             *) exit 1 ;;
           esac
+
+      - name: Build
+        env:
+          STAGING: "true"
+          SITE: ${{ steps.site.outputs.name }}
+        run: |
+          # Social crawlers need absolute image URLs on this branch's preview site.
+          url=$(pnpm dlx "$BUNNY_CLI" sites open "$SITE" --print < /dev/null)
+          PREVIEW_URL="$url" pnpm run build
 
       - name: Deploy
         id: deploy
