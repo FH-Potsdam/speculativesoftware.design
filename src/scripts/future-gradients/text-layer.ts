@@ -150,8 +150,14 @@ function fillTickers() {
 // restart when a tapped bar changes its colors.
 export function moveTickers(seconds: number) {
 	for (const [name, run] of tickerRuns) {
-		run.offset = (run.offset + run.speed * seconds) % run.round;
-		tickerTracks.get(name)!.style.transform = `translate3d(${-run.offset}px, 0, 0)`;
+		const track = tickerTracks.get(name)!;
+		const offset = run.offset + run.speed * seconds;
+		// Keep the same displaced letters on screen when the track wraps mid-cut.
+		if (offset >= run.round && root?.hasAttribute("data-glitch")) {
+			track.append(track.firstElementChild!);
+		}
+		run.offset = offset % run.round;
+		track.style.transform = `translate3d(${-run.offset}px, 0, 0)`;
 	}
 }
 

@@ -415,7 +415,7 @@
 		font-variation-settings: "wght" var(--tube-weight);
 	}
 
-	/* Mask each letter so it can leave its row. The tear follows the viewport, the gaps the track. */
+	/* Mask each letter so it can leave its row and carry the flicker as it scrolls. */
 	.js .content[data-glitch] .ticker__letter {
 		position: relative;
 		--dim: rgb(0 0 0 / var(--tube-light));
@@ -441,7 +441,7 @@
 			var(--tear-x, 0px) 0,
 			var(--tube-x, 0px) 0,
 			0 0;
-		mask-repeat: no-repeat, repeat-x, no-repeat;
+		mask-repeat: repeat-x, repeat-x, no-repeat;
 		mask-composite: intersect;
 	}
 

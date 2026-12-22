@@ -236,17 +236,17 @@ function evolve(time: number) {
 	// Seconds since the last frame, counted as one at most
 	const gap = state.lastFrame === null ? 0 : Math.min((time - state.lastFrame) / 1000, 1);
 	state.lastFrame = time;
+	// Move the running lines before each cut measures which letters are in the tear.
+	if (!reducedMotion.matches) moveTickers(gap);
 	const glitchChanged = Glitch.advance(gap);
-	const paused = reducedMotion.matches || Glitch.active;
-	// The running lines also move while the rows hold their opening state
-	if (!paused) moveTickers(gap);
+	const rowsPaused = reducedMotion.matches || Glitch.active;
 	// Time spent holding the opening state does not move or change the rows. It
 	// follows the clock even if frames come slowly, but stands still while the
 	// page is out of sight.
 	const held = Math.min(state.holdLeft, gap);
 	state.holdLeft -= held;
 	// After a long gap, as when switching tabs, the rows must not jump
-	const seconds = paused ? 0 : Math.min(gap - held, 0.1);
+	const seconds = rowsPaused ? 0 : Math.min(gap - held, 0.1);
 	if (seconds > 0) {
 		for (const row of state.rows) advanceRow(row, seconds);
 		if (!userIsScrolling()) state.scrolled += AUTO_SPEED * seconds;
