@@ -284,10 +284,12 @@ export function sectionRoom({ anchor, opensUp }: Section) {
 	return Math.max(0, opensUp ? end - topLimit() : bottomLimit() - end);
 }
 
-export const rowTop = (i: number) => unitY(state.slots[i]!.top + rowShift(i));
+const edgeShift = (i: number) => state.strips.get(i)?.topShift ?? 0;
+
+export const rowTop = (i: number) => unitY(state.slots[i]!.top + rowShift(i) + edgeShift(i));
 
 export const rowBottom = (i: number) =>
-	unitY(state.slots[i]!.top + rowShift(i) + state.slots[i]!.units);
+	unitY(state.slots[i]!.top + rowShift(i) + state.slots[i]!.units + edgeShift(i + 1));
 
 // Unit at which a section starts: right below its row, or where it ends if it
 // opens upward

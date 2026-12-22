@@ -12,6 +12,7 @@ import {
 	GLITCH_INTERVAL,
 	GLITCH_ROW_BOOST,
 	GLITCH_ROW_FIELD,
+	GLITCH_ROW_STRETCH,
 	GLITCH_ROWS,
 	GLITCH_STRIP_SHIFT,
 	GLITCH_STRIP_WIDTH,
@@ -138,10 +139,22 @@ function tearCenter(near: number) {
 	}
 }
 
+// Move one shared edge per pair so the rows cannot overlap or move a text bar.
+function stretchRows() {
+	for (let i = 1; i < state.slots.length; i += 2) {
+		const strip = state.strips.get(i);
+		const above = state.slots[i - 1]!;
+		const below = state.slots[i]!;
+		if (!strip || above.textRow || below.textRow) continue;
+		strip.topShift = direction() * between(GLITCH_ROW_STRETCH) * below.units;
+	}
+}
+
 // The same segments lose power, catch, then falter again.
 function cut(near: number) {
 	tearRows(near);
 	tearCenter(near);
+	stretchRows();
 	const light = GLITCH_TUBE_FLICKER[GLITCH_TUBE_FLICKER.length - cutsLeft]!;
 	const [dim, bright] = GLITCH_TUBE_WEIGHT;
 	root.style.setProperty("--tube-light", String(light));
@@ -165,6 +178,10 @@ function clear() {
 }
 
 export const Glitch = {
+	get active() {
+		return remaining > 0;
+	},
+
 	attach(element: HTMLElement, flicker: (loss: number) => void) {
 		root = element;
 		onFlicker = flicker;

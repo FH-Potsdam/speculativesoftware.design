@@ -44,6 +44,7 @@ export interface GlitchStrip {
 	width: number;
 	shift: number;
 	block: number;
+	topShift?: number; // shared edge with the preceding gradient row, in layout units
 }
 
 export type SectionName = "studio" | "exhibition" | "participants" | "address" | "swipe";

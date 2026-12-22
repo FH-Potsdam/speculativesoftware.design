@@ -111,7 +111,10 @@ function setOpen(section: Section, open: boolean) {
 // whether any of them moves.
 function setSections(open: (section: Section) => boolean) {
 	const moving = state.sections.map((section) => setOpen(section, open(section))).includes(true);
-	if (moving) syncPanels();
+	if (moving) {
+		Glitch.settle();
+		syncPanels();
+	}
 	return moving;
 }
 
@@ -233,15 +236,17 @@ function evolve(time: number) {
 	// Seconds since the last frame, counted as one at most
 	const gap = state.lastFrame === null ? 0 : Math.min((time - state.lastFrame) / 1000, 1);
 	state.lastFrame = time;
+	const glitchChanged = Glitch.advance(gap);
+	const paused = reducedMotion.matches || Glitch.active;
 	// The running lines also move while the rows hold their opening state
-	if (!reducedMotion.matches) moveTickers(gap);
+	if (!paused) moveTickers(gap);
 	// Time spent holding the opening state does not move or change the rows. It
 	// follows the clock even if frames come slowly, but stands still while the
 	// page is out of sight.
 	const held = Math.min(state.holdLeft, gap);
 	state.holdLeft -= held;
 	// After a long gap, as when switching tabs, the rows must not jump
-	const seconds = reducedMotion.matches ? 0 : Math.min(gap - held, 0.1);
+	const seconds = paused ? 0 : Math.min(gap - held, 0.1);
 	if (seconds > 0) {
 		for (const row of state.rows) advanceRow(row, seconds);
 		if (!userIsScrolling()) state.scrolled += AUTO_SPEED * seconds;
@@ -249,7 +254,6 @@ function evolve(time: number) {
 	// Everything moves while sections open or colors return, and once more at the
 	// end, to draw where they come to rest. Otherwise only the gradient rows, and
 	// only if they have changed.
-	const glitchChanged = Glitch.advance(gap);
 	const moving = settling();
 	if (moving || state.settling || glitchChanged) {
 		updateShifts();
@@ -289,6 +293,7 @@ function hideCross() {
 
 // Scrolling moves all rows in the same direction, each at its own pace
 function scrollRows(pixels: number) {
+	if (Glitch.active && Glitch.settle()) drawAll();
 	state.userScrolledAt = performance.now();
 	state.scrolled += pixels / view.canvas.clientWidth;
 }
