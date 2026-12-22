@@ -1,0 +1,146 @@
+---
+// ABOUTME: Presents a Markdown project with its author and exhibition link.
+// ABOUTME: Uses the author as the heading when the project has no title.
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import Link from "../components/Link.astro";
+import { exhibition, participants, site } from "../data/site";
+import { firstParagraph } from "../lib/project-description";
+import DefaultLayout from "./default.astro";
+
+interface Props {
+	project: CollectionEntry<"projects">;
+}
+
+const { project } = Astro.props;
+const { author, url, projectUrl, title, keywords, splashImage, description } = project.data;
+const shareTitle = title ? `${title} — ${author}` : author;
+const pageTitle = `${shareTitle} — ${exhibition.name}`;
+const summary = description || firstParagraph(project.rendered?.html) || site.description;
+const AuthorTag = title ? "p" : "h1";
+---
+
+<DefaultLayout
+	title={pageTitle}
+	author={author}
+	description={summary}
+	article={{ title: shareTitle, authorUrl: url, keywords, image: splashImage }}
+>
+	<main>
+		<header>
+			{typeof splashImage === "string"
+				? splashImage && <img src={splashImage} alt="" crossorigin="anonymous" />
+				: splashImage && <Image src={splashImage} alt="" layout="full-width" priority />}
+			<canvas data-project-image aria-hidden="true"></canvas>
+			<a href="/">
+				<span class="arrow" aria-hidden="true">
+					&lt;~
+				</span>{" "}
+				{exhibition.name}
+			</a>
+			{title && <h1 class="title">{title}</h1>}
+			<AuthorTag>by {url ? <Link href={url}>{author}</Link> : author}</AuthorTag>
+			{keywords.length > 0 && <p class="keywords">{keywords.join(", ")}</p>}
+		</header>
+		<article>
+			<slot />
+			{projectUrl && (
+				<p>
+					<Link href={projectUrl}>{participants.projectLink}</Link>
+				</p>
+			)}
+		</article>
+	</main>
+	<script>
+		import "../scripts/project-header/main";
+	</script>
+</DefaultLayout>
+
+<style>
+	header {
+		/* A 3:1 crop, with room for labels on phones and a height limit on wide screens. */
+		--header-height: clamp(18rem, 100vw / 3, 32.5rem);
+		--label-gap: 0.75rem;
+		position: relative;
+		isolation: isolate;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--label-gap);
+		min-height: var(--header-height);
+		padding: 1rem;
+		background: linear-gradient(to right, var(--white), var(--blue), var(--white));
+	}
+
+	header :global(img),
+	canvas {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	header :global(img) {
+		object-fit: cover;
+	}
+
+	canvas {
+		image-rendering: pixelated;
+	}
+
+	header > :is(a, h1, p) {
+		max-width: 100%;
+		padding: 0.4em 0.75em;
+		background: var(--white);
+		overflow-wrap: anywhere;
+	}
+
+	h1 {
+		font-size: 1.5em;
+		line-height: 1.15;
+	}
+
+	.title {
+		margin-inline-start: var(--label-gap);
+		max-width: calc(100% - var(--label-gap));
+	}
+
+	.keywords {
+		margin-top: auto;
+	}
+
+	article {
+		max-width: var(--reading-width);
+		margin-inline: var(--page-padding);
+		padding-block: 2rem;
+
+		overflow-wrap: anywhere;
+	}
+
+	@media (min-width: 48rem) {
+		article {
+			margin-inline-start: calc(var(--grid-margin) + var(--column-step));
+		}
+	}
+
+	article > :global(* + *) {
+		margin-top: 1em;
+	}
+
+	article :global(img) {
+		max-width: 100%;
+		height: auto;
+	}
+
+	article :global(pre) {
+		overflow-x: auto;
+	}
+
+	span.arrow {
+		font-family: var(--font-mono);
+		font-feature-settings: "ss03";
+		font-size: 0.8em;
+	}
+</style>

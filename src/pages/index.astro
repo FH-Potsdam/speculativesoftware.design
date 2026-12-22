@@ -2,8 +2,45 @@
 import PageContent from "../components/PageContent.astro";
 import DefaultLayout from "../layouts/default.astro";
 import { homeModel } from "../lib/page-model";
+import { exhibitionData } from "../lib/structured-data";
+import "../styles/landing.css";
+
+// Inside a <script>, "</" must not end the element early
+const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<", "\\u003c");
 ---
 
 <DefaultLayout>
-	<PageContent model={homeModel()} />
+	<Fragment slot="head">
+		<script is:inline type="application/ld+json" set:html={structuredData} />
+		<!-- Before the first paint: the canvas version replaces the plain HTML version,
+		     except with forced colors, which keep the plain page in the system's colors.
+		     If its script fails before the page is ready (it does not load, or throws),
+		     the plain page comes back. -->
+		<script is:inline>
+			if (!matchMedia("(forced-colors: active)").matches) {
+				const root = document.documentElement;
+				root.classList.add("js");
+				addEventListener(
+					"error",
+					(event) => {
+						const scriptFailed =
+							event instanceof ErrorEvent || event.target instanceof HTMLScriptElement;
+						if (scriptFailed && !document.querySelector("[data-ready]")) {
+							root.classList.remove("js");
+						}
+					},
+					true,
+				);
+			}
+		</script>
+	</Fragment>
+	<div class="stage" aria-hidden="true">
+		<canvas class="stage__canvas" data-stage-canvas></canvas>
+		<div class="stage__cross stage__cross--h" data-cross-h></div>
+		<div class="stage__cross stage__cross--v" data-cross-v></div>
+	</div>
+	<PageContent model={await homeModel()} />
+	<script>
+		import "../scripts/future-gradients/main";
+	</script>
 </DefaultLayout>

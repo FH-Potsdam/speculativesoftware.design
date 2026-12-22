@@ -15,7 +15,7 @@ interface Props {
 const { model } = Astro.props;
 const { heading, sections, tickers, sound, legal } = model;
 
-// Place of a section's lines on the 12-column grid (see globals.css)
+// Place of a section's lines on the 12-column grid (see landing.css)
 const gridVars = ({ column, lastColumn }: PageSection) => ({
 	"--grid-col": column,
 	"--grid-last": lastColumn,
@@ -67,7 +67,7 @@ const textLengths = {
 							{lines.map((content, k) => (
 								<>
 									{k > 0 && <br />}
-									{parseLinks(content).map((part) =>
+									{(typeof content === "string" ? parseLinks(content) : [content]).map((part) =>
 										typeof part === "string" ? part : <Link href={part.href}>{part.text}</Link>,
 									)}
 								</>
