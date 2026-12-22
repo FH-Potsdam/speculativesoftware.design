@@ -5,7 +5,13 @@ import { exhibition, site, studio } from "../data/site";
 import { exhibitionData } from "../lib/structured-data";
 import "../styles/globals.css";
 
-const { title } = exhibition;
+interface Props {
+	title?: string;
+	author?: string;
+}
+
+const { title = exhibition.title, author = studio.title } = Astro.props;
+const isHome = Astro.url.pathname === "/";
 const { description, image } = site;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const shareImage = new URL(image.path, Astro.site);
@@ -22,7 +28,7 @@ const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
-		<meta name="author" content={studio.title} />
+		<meta name="author" content={author} />
 		<meta name="robots" content={STAGING ? "noindex, nofollow" : "max-image-preview:large"} />
 		<meta name="theme-color" content="#0000ff" />
 		<meta name="color-scheme" content="light" />
@@ -44,14 +50,14 @@ const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<
 		<!-- X reads title, description and image from the Open Graph tags -->
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image:alt" content={image.alt} />
-		<script is:inline type="application/ld+json" set:html={structuredData} />
+		{isHome && <script is:inline type="application/ld+json" set:html={structuredData} />}
 		<Font cssVariable="--font-display" preload />
-		<Font cssVariable="--font-mono" preload />
+		{isHome && <Font cssVariable="--font-mono" preload />}
 		<!-- Before the first paint: the canvas version replaces the plain HTML version,
 		     except with forced colors, which keep the plain page in the system's colors.
 		     If its script fails before the page is ready (it does not load, or throws),
 		     the plain page comes back. -->
-		<script is:inline>
+		{isHome && <script is:inline>
 			if (!matchMedia("(forced-colors: active)").matches) {
 				const root = document.documentElement;
 				root.classList.add("js");
@@ -67,17 +73,16 @@ const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<
 					true,
 				);
 			}
-		</script>
+		</script>}
 	</head>
 	<body>
-		<div class="stage" aria-hidden="true">
-			<canvas class="stage__canvas" data-stage-canvas></canvas>
-			<div class="stage__cross stage__cross--h" data-cross-h></div>
-			<div class="stage__cross stage__cross--v" data-cross-v></div>
-		</div>
+		{isHome && (
+			<div class="stage" aria-hidden="true">
+				<canvas class="stage__canvas" data-stage-canvas></canvas>
+				<div class="stage__cross stage__cross--h" data-cross-h></div>
+				<div class="stage__cross stage__cross--v" data-cross-v></div>
+			</div>
+		)}
 		<slot />
-		<script>
-			import "../scripts/future-gradients/main";
-		</script>
 	</body>
 </html>

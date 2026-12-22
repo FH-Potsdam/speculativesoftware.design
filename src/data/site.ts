@@ -1,5 +1,5 @@
-// All texts and facts of the website. The page, its metadata, /llms.txt and
-// /sitemap.xml are built from this file.
+// Exhibition texts and facts. Participant names and projects live in src/content/projects.
+// Texts here may contain links in the form [text](url), and nothing else from Markdown.
 
 const name = "Fork the Future";
 const subtitle = "Speculating with Software";
@@ -51,16 +51,6 @@ export const soundSwitch = {
 export const participants = {
 	/** Label of their section in the top row */
 	label: "Participants",
-	names: [
-		"Fabian Ehmel",
-		"Fabian Morón Zirfas",
-		"Fereshteh Rahimi",
-		"Katharina Michnik",
-		"Nela Šuica",
-		"Sena Ezer",
-		"Shashank Patel",
-		"Victor G. Porras",
-	],
 };
 
 /** The bar at the bottom. It does not open a section. */

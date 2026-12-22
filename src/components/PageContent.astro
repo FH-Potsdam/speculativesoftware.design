@@ -67,7 +67,7 @@ const textLengths = {
 							{lines.map((content, k) => (
 								<>
 									{k > 0 && <br />}
-									{parseLinks(content).map((part) =>
+									{(typeof content === "string" ? parseLinks(content) : [content]).map((part) =>
 										typeof part === "string" ? part : <Link href={part.href}>{part.text}</Link>,
 									)}
 								</>

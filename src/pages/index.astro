@@ -5,5 +5,8 @@ import { homeModel } from "../lib/page-model";
 ---
 
 <DefaultLayout>
-	<PageContent model={homeModel()} />
+	<PageContent model={await homeModel()} />
+	<script>
+		import "../scripts/future-gradients/main";
+	</script>
 </DefaultLayout>

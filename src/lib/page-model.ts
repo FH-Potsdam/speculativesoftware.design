@@ -1,4 +1,6 @@
+import { getCollection } from "astro:content";
 import { exhibition, legal, participants, soundSwitch, studio } from "../data/site";
+import type { TextPart } from "./rich-text";
 
 // The description of the page that the HTML (PageContent.astro) is built from.
 // The script (src/scripts/future-gradients) reads the rows from that HTML and
@@ -16,7 +18,7 @@ export interface PageSection {
 	/** How far to the right its lines may run */
 	lastColumn: number;
 	/** Lines of the information section, as paragraphs of lines */
-	paragraphs: string[][];
+	paragraphs: TextPart[][];
 	/** A second copy of a text, without a button: phones open it at the bottom when scrolling or swiping */
 	repeat?: boolean;
 }
@@ -45,7 +47,11 @@ export interface PageModel {
 /** Splits a text into paragraphs at "\n\n" and into lines at "\n" */
 const toParagraphs = (text: string) => text.split("\n\n").map((p) => p.split("\n"));
 
-export function homeModel(): PageModel {
+export async function homeModel(): Promise<PageModel> {
+	const projects = await getCollection("projects");
+	const participantLinks = projects
+		.sort((a, b) => a.data.participant.localeCompare(b.data.participant, "en"))
+		.map(({ id, data }) => ({ text: data.participant, href: `/participants/${id}/` }));
 	const { name, street, postalCode, city } = exhibition.venue;
 	const address = [name, street, `${postalCode} ${city}`];
 
@@ -57,7 +63,7 @@ export function homeModel(): PageModel {
 				label: participants.label,
 				column: 1,
 				lastColumn: 2,
-				paragraphs: [participants.names],
+				paragraphs: [participantLinks],
 			},
 			{
 				id: "exhibition",
