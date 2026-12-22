@@ -18,13 +18,21 @@ const shareTitle = title ? `${title} — ${author}` : author;
 const pageTitle = `${shareTitle} — ${exhibition.name}`;
 const summary = description || firstParagraph(project.rendered?.html) || site.description;
 const AuthorTag = title ? "p" : "h1";
+const shareImage =
+	typeof splashImage === "object"
+		? {
+				src: `/participants/${project.id}/og.png`,
+				width: site.image.width,
+				height: site.image.height,
+			}
+		: splashImage;
 ---
 
 <DefaultLayout
 	title={pageTitle}
 	author={author}
 	description={summary}
-	article={{ title: shareTitle, authorUrl: url, keywords, image: splashImage }}
+	article={{ title: shareTitle, authorUrl: url, keywords, image: shareImage }}
 >
 	<main>
 		<header>

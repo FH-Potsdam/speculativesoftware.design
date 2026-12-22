@@ -71,6 +71,9 @@ export const imageComparison = {
 	methods: { threshold: "Threshold", bayer: "Bayer 4 × 4", floyd: "Floyd–Steinberg" },
 };
 
+/** Shared ink and paper colors for the page and generated project previews. */
+export const colors = { blue: "#0000ff", white: "#ffffff" };
+
 export const site = {
 	name: exhibition.name,
 	description: `Exhibition “${exhibition.title}” explores software as the dominant medium of our time. Open ${dates} at Galerie ${venue.name}, ${venue.city}.`,

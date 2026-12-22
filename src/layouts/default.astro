@@ -1,8 +1,7 @@
 ---
-import type { ImageMetadata } from "astro";
 import { Font } from "astro:assets";
 import { STAGING } from "astro:env/server";
-import { exhibition, site, studio } from "../data/site";
+import { colors, exhibition, site, studio } from "../data/site";
 import "../styles/globals.css";
 
 interface Props {
@@ -13,7 +12,7 @@ interface Props {
 		title: string;
 		authorUrl?: string;
 		keywords: string[];
-		image?: string | ImageMetadata;
+		image?: string | { src: string; width: number; height: number };
 	};
 }
 
@@ -32,7 +31,7 @@ const shareImage = new URL(
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" style={{ "--blue": colors.blue, "--white": colors.white }}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,7 +41,7 @@ const shareImage = new URL(
 		<link rel="canonical" href={canonical} />
 		<meta name="author" content={author} />
 		<meta name="robots" content={STAGING ? "noindex, nofollow" : "max-image-preview:large"} />
-		<meta name="theme-color" content="#0000ff" />
+		<meta name="theme-color" content={colors.blue} />
 		<meta name="color-scheme" content="light" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="sitemap" href="/sitemap.xml" type="application/xml" />
