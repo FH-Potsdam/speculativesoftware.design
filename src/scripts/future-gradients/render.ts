@@ -3,6 +3,8 @@ import {
 	BAR_LINES,
 	GLITCH_CONTRAST,
 	GLITCH_LEVELS,
+	GLITCH_OPACITY,
+	GLITCH_TRANSLUCENT_RATIO,
 	GRID_MARGIN,
 	INVERT_FADE,
 	PHONE_BAR_LINE_WIDTH,
@@ -19,6 +21,7 @@ import {
 	sectionStart,
 	unitY,
 } from "./layout";
+import { between } from "./random";
 import { pixelScale, secondsSince, state, view, type GlitchStrip, type Section } from "./state";
 import { focusedRow, highlightRow, placeText } from "./text-layer";
 
@@ -118,12 +121,14 @@ function paintStrip(strip: GlitchStrip, top: number, height: number, level: numb
 	const start = Math.round(strip.left * canvas.width);
 	const end = Math.round((strip.left + strip.width) * canvas.width);
 	const block = Math.max(1, Math.round(strip.block * canvas.width));
-	for (let left = start; left < end; left += block) {
+	for (let left = start, i = 0; left < end; left += block, i++) {
 		const right = Math.min(end, left + block);
 		const x = (left + right) / (2 * canvas.width) - strip.shift;
 		const sample = strengthAt(strip.source, x - Math.floor(x), state.scrolled);
 		const shade = Math.max(0, Math.min(1, (sample - 0.5) * GLITCH_CONTRAST + 0.5));
-		ctx.fillStyle = blueAt(invert(Math.round(shade * steps) / steps, level));
+		const opacity = (strip.opacities[i] ??=
+			Math.random() < GLITCH_TRANSLUCENT_RATIO ? between(GLITCH_OPACITY) : 1);
+		ctx.fillStyle = blueAt(invert(Math.round(shade * steps) / steps, level), opacity);
 		ctx.fillRect(left, top, right - left, height);
 	}
 }

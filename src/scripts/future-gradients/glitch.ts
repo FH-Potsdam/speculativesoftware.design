@@ -84,6 +84,7 @@ function tearRows(near: number) {
 				width,
 				shift: shift + offset * drift,
 				block,
+				opacities: [],
 			});
 		}
 	}
@@ -136,7 +137,7 @@ function tearCenter(near: number) {
 		for (; i < end; i++) {
 			const text = state.slots[i]!.textRow;
 			if (text && !["date", "title", "subtitle"].includes(text.name)) continue;
-			state.strips.set(i, { source, left, width, shift, block });
+			state.strips.set(i, { source, left, width, shift, block, opacities: [] });
 		}
 	}
 }

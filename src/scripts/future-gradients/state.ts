@@ -44,6 +44,7 @@ export interface GlitchStrip {
 	width: number;
 	shift: number;
 	block: number;
+	opacities: number[]; // one per block, stable until the next cut
 }
 
 export type SectionName = "studio" | "exhibition" | "participants" | "address" | "swipe";
