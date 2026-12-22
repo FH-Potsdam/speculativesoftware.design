@@ -116,6 +116,7 @@ export const BLINK_LENGTH = 1; // seconds a run takes...
 export const BLINK_COUNT = 3; // ...and the blinks in it
 
 // Visual glitches. Ranges are [least, most].
+export const GLITCH_OPENING_DELAY = 8; // seconds before the first glitch interval starts
 export const GLITCH_INTERVAL = [2, 5] as const; // seconds between bursts at the edge
 export const GLITCH_DURATION = [0.28, 0.95] as const; // seconds a burst lasts
 export const GLITCH_CALM = 3; // seconds without glitches after a click or tap, before the next interval

@@ -11,6 +11,7 @@ import {
 	GLITCH_DURATION,
 	GLITCH_GROUP_ROWS,
 	GLITCH_INTERVAL,
+	GLITCH_OPENING_DELAY,
 	GLITCH_ROW_BOOST,
 	GLITCH_ROW_FIELD,
 	GLITCH_ROW_STRETCH,
@@ -40,7 +41,7 @@ let remaining = 0;
 let cutDuration = 0;
 let cutsLeft = 0;
 let wait = between(GLITCH_INTERVAL);
-let calm = 0;
+let calm = GLITCH_OPENING_DELAY;
 
 const direction = () => (Math.random() < 0.5 ? -1 : 1);
 const amplify = (limit: number, proximity: number) => 1 + (limit - 1) * proximity;
@@ -235,7 +236,7 @@ export const Glitch = {
 	},
 
 	settle() {
-		calm = GLITCH_CALM;
+		calm = Math.max(calm, GLITCH_CALM);
 		wait = between(GLITCH_INTERVAL);
 		return clear();
 	},
