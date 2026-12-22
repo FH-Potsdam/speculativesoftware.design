@@ -1,24 +1,40 @@
 ---
 // ABOUTME: Presents a Markdown project with its author and exhibition link.
 // ABOUTME: Uses the author as the heading when the project has no title.
-import { exhibition } from "../data/site";
+import type { CollectionEntry } from "astro:content";
+import Link from "../components/Link.astro";
+import { exhibition, participants, site } from "../data/site";
+import { firstParagraph } from "../lib/project-description";
 import DefaultLayout from "./default.astro";
 
 interface Props {
-	author: string;
-	title?: string;
+	project: CollectionEntry<"projects">;
 }
 
-const { author, title } = Astro.props;
-const pageTitle = [title, author, exhibition.name].filter(Boolean).join(" — ");
+const { project } = Astro.props;
+const { author, url, projectUrl, title, keywords, splashImage, description } = project.data;
+const shareTitle = title ? `${title} — ${author}` : author;
+const pageTitle = `${shareTitle} — ${exhibition.name}`;
+const summary = description || firstParagraph(project.rendered?.html) || site.description;
+const AuthorTag = title ? "p" : "h1";
 ---
 
-<DefaultLayout title={pageTitle} author={author}>
+<DefaultLayout
+	title={pageTitle}
+	author={author}
+	description={summary}
+	article={{ title: shareTitle, authorUrl: url, keywords, image: splashImage }}
+>
 	<main class="content">
 		<a href="/">{exhibition.title}</a>
 		<article>
-			<h1>{title || author}</h1>
-			{title && <p>{author}</p>}
+			{title && <h1>{title}</h1>}
+			<AuthorTag>{url ? <Link href={url}>{author}</Link> : author}</AuthorTag>
+			{projectUrl && (
+				<p>
+					<Link href={projectUrl}>{participants.projectLink}</Link>
+				</p>
+			)}
 			<slot />
 		</article>
 	</main>

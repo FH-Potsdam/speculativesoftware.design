@@ -3,7 +3,7 @@
 # ABOUTME: The Markdown body contains the project description.
 author: "Fabian Morón Zirfas"
 url: "https://fabianmoronzirfas.me/"
-project_url: ""
+projectUrl: ""
 title: "Attention! Intention?"
 keywords: ["large language models", "agenda", "agents"]
 splashImage: ""
