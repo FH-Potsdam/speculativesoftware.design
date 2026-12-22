@@ -62,6 +62,15 @@ export const legal = [
 
 const { dates, venue } = exhibition;
 
+export const imageComparison = {
+	title: "Bitmap comparison",
+	choose: "Choose an image",
+	hint: "The image stays in this browser.",
+	error: "Cannot display this image. Choose a different file.",
+	original: "Original",
+	methods: { threshold: "Threshold", bayer: "Bayer 4 × 4", floyd: "Floyd–Steinberg" },
+};
+
 export const site = {
 	name: exhibition.name,
 	description: `Exhibition “${exhibition.title}” explores software as the dominant medium of our time. Open ${dates} at Galerie ${venue.name}, ${venue.city}.`,

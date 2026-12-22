@@ -1,0 +1,132 @@
+---
+// ABOUTME: Compares bitmap treatments at several pixel sizes on the local dev server.
+// ABOUTME: Uses the exhibition image or an image selected in the browser.
+import { imageComparison as labels, site } from "../../../data/site";
+import DefaultLayout from "../../../layouts/default.astro";
+
+export function getStaticPaths() {
+	return import.meta.env.DEV ? [{ params: { path: undefined } }] : [];
+}
+---
+
+<DefaultLayout title={labels.title}>
+	<main>
+		<h1>{labels.title}</h1>
+		<label>
+			{labels.choose} <input type="file" accept="image/*" />
+		</label>
+		<p>{labels.hint}</p>
+		<p role="alert" hidden>
+			{labels.error}
+		</p>
+		{[1, 2, 4].map((size) => (
+			<section data-size={size}>
+				<h2>
+					{size} × {size} px
+				</h2>
+				<div class="samples">
+					<figure>
+						<figcaption>{labels.original}</figcaption>
+						<img src={site.image.path} alt="" />
+					</figure>
+					{Object.entries(labels.methods).map(([method, label]) => (
+						<figure>
+							<figcaption>{label}</figcaption>
+							<canvas data-method={method} aria-label={label}></canvas>
+						</figure>
+					))}
+				</div>
+			</section>
+		))}
+	</main>
+</DefaultLayout>
+
+<script>
+	import { bitmap, type Method } from "../../../lib/bitmap";
+
+	const input = document.querySelector("input")!;
+	const images = document.querySelectorAll<HTMLImageElement>(".samples img");
+	const source = images[0]!;
+	const message = document.querySelector<HTMLElement>('[role="alert"]')!;
+	const sample = document.createElement("canvas");
+	const context = sample.getContext("2d", { willReadFrequently: true })!;
+
+	function compare() {
+		if (!source.naturalWidth || !source.clientWidth) return;
+		const colors = getComputedStyle(document.documentElement);
+		const paper = colors.getPropertyValue("--white");
+		const ink = colors.getPropertyValue("--blue");
+		for (const row of document.querySelectorAll<HTMLElement>("section[data-size]")) {
+			const width = Math.max(1, Math.round(source.clientWidth / Number(row.dataset.size)));
+			const height = Math.max(1, Math.round((width * source.naturalHeight) / source.naturalWidth));
+			sample.width = width;
+			sample.height = height;
+			context.fillStyle = paper;
+			context.fillRect(0, 0, width, height);
+			context.drawImage(source, 0, 0, width, height);
+			const { data } = context.getImageData(0, 0, width, height);
+
+			for (const canvas of row.querySelectorAll("canvas")) {
+				const mask = bitmap(data, width, canvas.dataset.method as Method);
+				canvas.width = width;
+				canvas.height = height;
+				const output = canvas.getContext("2d")!;
+				output.fillStyle = paper;
+				output.fillRect(0, 0, width, height);
+				output.fillStyle = ink;
+				for (let i = 0; i < mask.length; i++) {
+					if (mask[i]) output.fillRect(i % width, Math.floor(i / width), 1, 1);
+				}
+			}
+		}
+	}
+
+	source.addEventListener("load", compare);
+	new ResizeObserver(compare).observe(source);
+	input.addEventListener("change", async () => {
+		const file = input.files?.[0];
+		if (!file) return;
+		const image = new Image();
+		image.src = URL.createObjectURL(file);
+		try {
+			await image.decode();
+			if (source.src.startsWith("blob:")) URL.revokeObjectURL(source.src);
+			for (const preview of images) preview.src = image.src;
+			message.hidden = true;
+		} catch {
+			URL.revokeObjectURL(image.src);
+			message.hidden = false;
+		}
+	});
+</script>
+
+<style>
+	main {
+		padding: 1rem;
+	}
+	input {
+		max-width: 100%;
+		font: inherit;
+	}
+	section {
+		margin-top: 1.5rem;
+	}
+	.samples {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 1rem;
+	}
+	img,
+	canvas {
+		display: block;
+		width: 100%;
+	}
+	canvas {
+		image-rendering: pixelated;
+	}
+	@media (max-width: 48rem) {
+		.samples {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>
