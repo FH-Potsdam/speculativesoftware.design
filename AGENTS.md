@@ -1,7 +1,7 @@
 # Instructions for coding agents
 
 Website of the exhibition _Fork the Future: Speculating with Software_: a
-single static page built with Astro and published to GitHub Pages. No framework
+static site built with Astro and published to GitHub Pages. No framework
 components and no CSS framework, only Astro, TypeScript and plain CSS.
 
 ## Tools
@@ -29,7 +29,9 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 
 | What                                                      | Where                                                     |
 | --------------------------------------------------------- | --------------------------------------------------------- |
-| All texts, dates, venue, meta description, share image    | `src/data/site.ts`                                        |
+| Exhibition texts, dates, venue, metadata, share image     | `src/data/site.ts`                                        |
+| Participant names, project titles and descriptions        | `src/content/projects/*.md`                               |
+| Participant page template                                 | `src/pages/participants/[id].astro`                       |
 | Turning that data into what the page shows                | `src/lib/page-model.ts`                                   |
 | Links inside texts (`[text](url)`, nothing else)          | `src/lib/rich-text.ts`                                    |
 | Metadata, Open Graph, JSON-LD                             | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
@@ -44,10 +46,8 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 
 ## Conventions
 
-- **Content lives in `src/data/site.ts` only.** The page, its metadata,
-  `/llms.txt` and `/sitemap.xml` are all built from it, so change a text there
-  and nowhere else. Texts may contain Markdown-style links; use `plainText()`
-  wherever only plain text fits (meta tags, JSON-LD).
+- **Exhibition texts live in `src/data/site.ts`.** Texts may contain Markdown-style links; use `plainText()` wherever only plain text fits (meta tags, JSON-LD).
+- **Projects live in `src/content/projects/*.md`.** The `participant` and `title` fields supply the name and project title. The Markdown body contains the description. The filename determines the URL. The homepage lists participants from this collection.
 - Keep dates consistent: the displayed `dates`, the ISO `startDate`/`endDate`,
   and any dates written in descriptions or alt texts.
 - Put tuning numbers in `config.ts` (script) or as custom properties in
