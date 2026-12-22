@@ -50,8 +50,8 @@ const toParagraphs = (text: string) => text.split("\n\n").map((p) => p.split("\n
 export async function homeModel(): Promise<PageModel> {
 	const projects = await getCollection("projects");
 	const participantLinks = projects
-		.sort((a, b) => a.data.participant.localeCompare(b.data.participant, "en"))
-		.map(({ id, data }) => ({ text: data.participant, href: `/participants/${id}/` }));
+		.sort((a, b) => a.data.author.localeCompare(b.data.author, "en"))
+		.map(({ id, data }) => ({ text: data.author, href: `/participants/${id}/` }));
 	const { name, street, postalCode, city } = exhibition.venue;
 	const address = [name, street, `${postalCode} ${city}`];
 
