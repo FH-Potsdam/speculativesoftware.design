@@ -45,6 +45,14 @@
 		--cross-width: 2px;
 		/* Body text in rem follows the visitor's default font size. */
 		--body-size: 0.975rem;
+		--page-padding: 1.5rem; /* inset around the reading column */
+		--reading-width: 39rem; /* maximum width of prose */
+		/* Grid of the desktop format: 12 columns */
+		--grid-gutter: 40px;
+		--grid-margin: 4px; /* GRID_MARGIN in config.ts holds the same value */
+		--col-width: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+		/* n columns are n column widths and the n - 1 gutters between them */
+		--column-step: calc(var(--col-width) + var(--grid-gutter));
 	}
 	html,
 	body {
@@ -80,7 +88,7 @@
 	:root:not(.js) .content {
 		display: grid;
 		gap: 2rem;
-		max-width: 42rem;
-		padding: 1.5rem;
+		max-width: calc(var(--reading-width) + 2 * var(--page-padding));
+		padding: var(--page-padding);
 	}
 }
