@@ -21,6 +21,7 @@ import {
 	GLITCH_TEAR_BLOCK,
 	GLITCH_TEAR_ROWS,
 	GLITCH_TEAR_WIDTH,
+	GLITCH_TICKER_JUMP,
 	GLITCH_TICKER_LETTERS,
 	GLITCH_TITLE_SHIFT,
 	GLITCH_TUBE_BREAK,
@@ -34,6 +35,7 @@ import { isTextRow, rowOfItem } from "./layout";
 import { reducedMotion } from "./media";
 import { between, pick } from "./random";
 import { state, view } from "./state";
+import { moveTickers } from "./text-layer";
 
 let root: HTMLElement;
 let onFlicker: (loss: number) => void;
@@ -188,6 +190,7 @@ function stretchRows() {
 
 // The same segments lose power, catch, then falter again.
 function cut(near: number) {
+	moveTickers(0, direction() * between(GLITCH_TICKER_JUMP));
 	tearRows(near);
 	tearCenter(near);
 	stretchRows();

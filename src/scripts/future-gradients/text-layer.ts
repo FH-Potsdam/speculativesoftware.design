@@ -145,18 +145,13 @@ function fillTickers() {
 	moveTickers(0);
 }
 
-// Moves the running lines on by the given time, called with every frame. This is
-// done here rather than by a CSS animation, which Safari on phones can stall or
-// restart when a tapped bar changes its colors.
-export function moveTickers(seconds: number) {
+// Scrolling and jumps share the offset so the line continues from the last cut.
+// Safari on phones can stall or restart a CSS animation when a tapped bar changes colors.
+export function moveTickers(seconds: number, jump = 0) {
 	for (const [name, run] of tickerRuns) {
 		const track = tickerTracks.get(name)!;
-		const offset = run.offset + run.speed * seconds;
-		// Keep the same displaced letters on screen when the track wraps mid-cut.
-		if (offset >= run.round && root?.hasAttribute("data-glitch")) {
-			track.append(track.firstElementChild!);
-		}
-		run.offset = offset % run.round;
+		const offset = run.offset + run.speed * seconds + jump * run.round;
+		run.offset = ((offset % run.round) + run.round) % run.round;
 		track.style.transform = `translate3d(${-run.offset}px, 0, 0)`;
 	}
 }

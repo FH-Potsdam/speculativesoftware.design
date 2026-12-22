@@ -146,6 +146,7 @@ export const GLITCH_TUBE_LENGTH = [0.8, 1.9] as const; // characters that lose p
 export const GLITCH_TUBE_BREAK = [28, 62] as const; // height of the interruption, percent from the top of the letter
 export const GLITCH_TUBE_GAP = 0.09; // height of the interruption in em
 export const GLITCH_TUBE_WEIGHT = [400, 1000] as const; // dim and bright stroke weights in Monaspace Argon
+export const GLITCH_TICKER_JUMP = [0.08, 0.2] as const; // horizontal jump per cut, as a share of each line's repeat width
 export const GLITCH_TICKER_LETTERS = 10; // letters displaced per line and cut
 export const GLITCH_TITLE_SHIFT = [10, 30] as const; // offsets in title CSS pixels, scaled by each line's font size
 
