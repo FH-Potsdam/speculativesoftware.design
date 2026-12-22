@@ -15,13 +15,13 @@ export default defineConfig({
 	fonts: [
 		{
 			provider: fontProviders.local(),
-			name: "BDO Grotesk",
+			name: "Monaspace Neon",
 			cssVariable: "--font-display",
-			fallbacks: ["Arial", "sans-serif"],
+			fallbacks: ["monospace"],
 			options: {
 				variants: [
 					{
-						src: ["./src/assets/fonts/BDOGrotesk-DemiBold.woff2"],
+						src: ["./src/assets/fonts/monaspace-neon-semibold.woff2"],
 						weight: 600,
 						style: "normal",
 					},

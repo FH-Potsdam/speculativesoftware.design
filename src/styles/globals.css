@@ -54,7 +54,7 @@
 		color: var(--blue);
 		font-family: var(--font-display);
 		font-weight: 600;
-		/* Keeps the fallback font the size of BDO Grotesk while it loads */
+		/* Keeps the fallback font the size of Monaspace Neon while it loads */
 		font-size-adjust: from-font;
 	}
 	a {
@@ -119,8 +119,7 @@
 		--body-size: 0.975rem;
 		--line-units: 2.04; /* height of a line in the information section, in units */
 		--phone-line-units: 2.244; /* the same on phones: 10% more */
-		--mono-advance: 0.62; /* width of a character of Monaspace Argon, in font sizes */
-		--display-advance: 0.56; /* average width of a character of BDO Grotesk, in font sizes */
+		--mono-advance: 0.62; /* character width of Monaspace Neon and Argon, in font sizes */
 		--small-ticker-scale: 1; /* size of the dates and the subtitle on the desktop, compared with the menu bars' text */
 		--ticker-speed: 1; /* distance all running lines move per second, in sizes of the title's font */
 		--phone-ticker-speed: 1.2; /* the same on phones: 20% faster */
@@ -148,7 +147,7 @@
 		--bar-size: min(
 			var(--body-size),
 			(var(--studio-cols) * var(--column-step) - var(--grid-gutter)) /
-				(var(--studio-chars) * var(--display-advance))
+				(var(--studio-chars) * var(--mono-advance))
 		);
 		--small-ticker-size: calc(var(--bar-size) * var(--small-ticker-scale));
 	}
@@ -156,9 +155,13 @@
 	/* On phones each text has a row of its own and the whole width. The running
 	   lines go faster, and the dates and the subtitle are as large as the menu bars. */
 	.js[data-format="mobile"] .content {
+		--chevron-scale: 1.35; /* chevron size relative to the label */
+		--chevron-gap: 0.4; /* space before the chevron in chevron font sizes */
+		--chevron-advance: calc((var(--mono-advance) + var(--chevron-gap)) * var(--chevron-scale));
 		--bar-size: min(
 			var(--body-size),
-			(100vw - 2 * var(--grid-margin)) / (var(--studio-chars) * var(--display-advance))
+			(100vw - 2 * var(--grid-margin)) /
+				(var(--studio-chars) * var(--mono-advance) + var(--chevron-advance))
 		);
 		--small-ticker-size: var(--bar-size);
 		--ticker-speed: var(--phone-ticker-speed);
@@ -333,8 +336,8 @@
 		content: "›";
 		content: "›" / "";
 		display: inline-block;
-		margin-left: 0.4em;
-		font-size: 1.35em;
+		margin-left: calc(var(--chevron-gap) * 1em);
+		font-size: calc(var(--chevron-scale) * 1em);
 		line-height: 0;
 		rotate: 90deg;
 		translate: 0 0.02em; /* to the middle of the capitals */
