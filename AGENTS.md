@@ -38,7 +38,8 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 | HTML of the page                                          | `src/components/PageContent.astro`                        |
 | Gradients, rows, interaction, sound (canvas, client-side) | `src/scripts/future-gradients/`                           |
 | Tuning values for the gradients                           | `src/scripts/future-gradients/config.ts`                  |
-| Shared body text size                                     | `--body-size` in `src/styles/globals.css`                 |
+| Project header gradient and glitch settings               | `src/scripts/project-header/config.ts`                    |
+| Shared typography, grid and spacing                       | `src/styles/globals.css`                                  |
 | Landing page spacing and ticker speeds                    | custom properties in `src/styles/landing.css` (`:root`)   |
 | Styles                                                    | `src/styles/globals.css`, `src/styles/landing.css`        |
 | `/llms.txt`, `/robots.txt`, `/sitemap.xml`                | `src/pages/*.ts`                                          |
@@ -54,8 +55,7 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 - Put tuning numbers in `config.ts` (script) or as custom properties in
   `globals.css` (shared styles) or `landing.css` (landing page only), with a comment on what
   they do and their unit, rather than inline in the drawing code or formulas.
-- All text is real HTML on top of the canvas; the canvas only draws gradients.
-  Keep it that way for accessibility and search engines.
+- Keep text in HTML for accessibility and search engines. The landing canvas draws gradients. The project header canvas dithers the splash image or a gradient, never the text.
 - The page inlines its styles (`build.inlineStylesheets: "always"`). Keep the
   page small and avoid adding dependencies without a good reason.
 - Plans for larger changes go in `docs/plans/<topic>.md` with a status line at
