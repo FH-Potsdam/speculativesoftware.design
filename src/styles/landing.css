@@ -455,9 +455,12 @@
 		pointer-events: none;
 	}
 
+	/* The links' hover and focus backgrounds reach past the text, without moving it */
 	.js .legal a {
 		display: flex;
 		align-items: center;
+		margin: 0 calc(-1 * var(--focus-room));
+		padding: 0 var(--focus-room);
 		pointer-events: auto;
 	}
 
