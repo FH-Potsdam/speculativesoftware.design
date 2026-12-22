@@ -23,3 +23,18 @@ export function parseLinks(source: string): TextPart[] {
 export function plainText(source: string): string {
 	return source.replace(LINK, "$1");
 }
+
+/** Shorten preview text at a word boundary, counting the ellipsis in the limit. */
+export function excerpt(text: string, limit: number): string {
+	const chars = Array.from(text);
+	if (chars.length <= limit) return text;
+
+	const start = chars.slice(0, limit);
+	const space = start.lastIndexOf(" ");
+	return (
+		start
+			.slice(0, space > 0 ? space : limit - 1)
+			.join("")
+			.trimEnd() + "…"
+	);
+}

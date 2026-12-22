@@ -6,6 +6,7 @@ import type { CollectionEntry } from "astro:content";
 import Link from "../components/Link.astro";
 import { exhibition, participants, site } from "../data/site";
 import { firstParagraph } from "../lib/project-description";
+import { excerpt } from "../lib/rich-text";
 import DefaultLayout from "./default.astro";
 
 interface Props {
@@ -15,7 +16,9 @@ interface Props {
 const { project } = Astro.props;
 const { author, url, projectUrl, title, keywords, splashImage, description } = project.data;
 const shareTitle = title ? `${title} — ${author}` : author;
-const pageTitle = `${shareTitle} — ${exhibition.name}`;
+const pageTitle =
+	[`${shareTitle} — ${exhibition.name}`, shareTitle].find((text) => text.length <= 60) ??
+	excerpt(title || author, 60);
 const summary = description || firstParagraph(project.rendered?.html) || site.description;
 const AuthorTag = title ? "p" : "h1";
 const shareImage =

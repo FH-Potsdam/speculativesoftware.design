@@ -2,6 +2,7 @@
 import { Font } from "astro:assets";
 import { PREVIEW_URL, STAGING } from "astro:env/server";
 import { colors, exhibition, site, studio } from "../data/site";
+import { excerpt } from "../lib/rich-text";
 import "../styles/globals.css";
 
 interface Props {
@@ -38,7 +39,7 @@ const shareImage = new URL(
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
-		<meta name="description" content={description} />
+		<meta name="description" content={excerpt(description, 150)} />
 		<link rel="canonical" href={canonical} />
 		<meta name="author" content={author} />
 		<meta name="robots" content={STAGING ? "noindex, nofollow" : "max-image-preview:large"} />
@@ -57,7 +58,7 @@ const shareImage = new URL(
 		<meta property="og:site_name" content={site.name} />
 		<meta property="og:locale" content="en_US" />
 		<meta property="og:title" content={article?.title ?? title} />
-		<meta property="og:description" content={description} />
+		<meta property="og:description" content={excerpt(description, 125)} />
 		<meta property="og:url" content={canonical} />
 		<meta property="og:image" content={shareImage} />
 		{typeof image !== "string" && (
