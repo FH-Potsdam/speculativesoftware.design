@@ -410,6 +410,10 @@
 		white-space: pre;
 	}
 
+	.js .content[data-glitch] .ticker__letter {
+		position: relative;
+	}
+
 	/* All three lines lose power over the same block of displaced canvas pixels. */
 	.js .content[data-glitch] .ticker {
 		--dim: rgb(0 0 0 / var(--tube-light));

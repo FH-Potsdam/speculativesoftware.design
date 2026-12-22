@@ -141,6 +141,8 @@ export const GLITCH_TUBE_LENGTH = [0.8, 1.9] as const; // characters that lose p
 export const GLITCH_TUBE_BREAK = [28, 62] as const; // height of the interruption, percent from the top of the track
 export const GLITCH_TUBE_GAP = 0.09; // height of the interruption in em
 export const GLITCH_TUBE_WEIGHT = [340, 2060] as const; // dim and bright stroke weights in Monaspace Argon
+export const GLITCH_TITLE_LETTERS = 3; // title letters displaced per cut
+export const GLITCH_TITLE_SHIFT = [1, 2] as const; // vertical displacement in CSS pixels
 
 // Layout grid, in CSS pixels
 export const GRID_MARGIN = 4; // space left of the first and right of the last column
