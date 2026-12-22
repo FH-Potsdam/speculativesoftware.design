@@ -140,8 +140,8 @@ export const GLITCH_TUBE_SPACING = [4, 8] as const; // characters between faulty
 export const GLITCH_TUBE_LENGTH = [0.8, 1.9] as const; // characters that lose power together
 export const GLITCH_TUBE_BREAK = [28, 62] as const; // height of the interruption, percent from the top of the track
 export const GLITCH_TUBE_GAP = 0.09; // height of the interruption in em
-export const GLITCH_TUBE_WEIGHT = [340, 2060] as const; // dim and bright stroke weights in Monaspace Argon
-export const GLITCH_TICKER_LETTERS = 5; // letters displaced per line and cut
+export const GLITCH_TUBE_WEIGHT = [140, 2060] as const; // dim and bright stroke weights in Monaspace Argon
+export const GLITCH_TICKER_LETTERS = 10; // letters displaced per line and cut
 export const GLITCH_TITLE_SHIFT = [20, 50] as const; // offsets in title CSS pixels, scaled by each line's font size
 
 // Layout grid, in CSS pixels
