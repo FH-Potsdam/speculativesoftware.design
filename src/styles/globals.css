@@ -63,6 +63,8 @@
 	code {
 		font-family: var(--font-mono);
 		font-size: inherit;
+		/* Argon's capitals match Mona Sans without adjusting for its smaller x-height. */
+		font-size-adjust: none;
 	}
 	a {
 		color: inherit;
