@@ -30,5 +30,5 @@ preview. Previews need the repository secret `BUNNYNET_API_KEY`.
 | Metadata, Open Graph, JSON-LD            | `src/layouts/default.astro`, `src/lib/structured-data.ts` |
 | HTML of the page                         | `src/components/PageContent.astro`                        |
 | Gradients, rows, interaction, sound      | `src/scripts/future-gradients/` (tuning in `config.ts`)   |
-| Styles                                   | `src/styles/base.css`, `src/styles/globals.css`           |
+| Styles                                   | `src/styles/globals.css`, `src/styles/landing.css`        |
 | Plain text overview for agents, sitemap  | `src/pages/llms.txt.ts`, `src/pages/sitemap.xml.ts`       |

@@ -15,7 +15,7 @@ interface Props {
 const { model } = Astro.props;
 const { heading, sections, tickers, sound, legal } = model;
 
-// Place of a section's lines on the 12-column grid (see globals.css)
+// Place of a section's lines on the 12-column grid (see landing.css)
 const gridVars = ({ column, lastColumn }: PageSection) => ({
 	"--grid-col": column,
 	"--grid-last": lastColumn,

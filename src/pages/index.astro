@@ -1,10 +1,9 @@
 ---
-import { Font } from "astro:assets";
 import PageContent from "../components/PageContent.astro";
 import DefaultLayout from "../layouts/default.astro";
 import { homeModel } from "../lib/page-model";
 import { exhibitionData } from "../lib/structured-data";
-import "../styles/globals.css";
+import "../styles/landing.css";
 
 // Inside a <script>, "</" must not end the element early
 const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<", "\\u003c");
@@ -13,7 +12,6 @@ const structuredData = JSON.stringify(exhibitionData(Astro.site!)).replaceAll("<
 <DefaultLayout>
 	<Fragment slot="head">
 		<script is:inline type="application/ld+json" set:html={structuredData} />
-		<Font cssVariable="--font-mono" preload />
 		<!-- Before the first paint: the canvas version replaces the plain HTML version,
 		     except with forced colors, which keep the plain page in the system's colors.
 		     If its script fails before the page is ready (it does not load, or throws),

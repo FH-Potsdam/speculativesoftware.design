@@ -2,7 +2,7 @@
 import { Font } from "astro:assets";
 import { STAGING } from "astro:env/server";
 import { exhibition, site, studio } from "../data/site";
-import "../styles/base.css";
+import "../styles/globals.css";
 
 interface Props {
 	title?: string;
@@ -66,6 +66,7 @@ const shareImage = new URL(article?.image || site.image.path, Astro.site);
 		<!-- X reads title, description and image from the Open Graph tags -->
 		<meta name="twitter:card" content="summary_large_image" />
 		<Font cssVariable="--font-display" preload />
+		<Font cssVariable="--font-mono" />
 		<slot name="head" />
 	</head>
 	<body>
