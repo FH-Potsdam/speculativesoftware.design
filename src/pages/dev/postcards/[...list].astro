@@ -2,6 +2,7 @@
 // ABOUTME: Lists the postcards of all projects on the local dev server.
 // ABOUTME: The PDF script reads this list to find out which cards to print.
 import { getCollection } from "astro:content";
+import { FORMATS } from "../../../data/postcard";
 import DefaultLayout from "../../../layouts/default.astro";
 
 export function getStaticPaths() {
@@ -26,7 +27,14 @@ const cards = projects.map(({ id, body, data }) => {
 					{missing ? (
 						`${author}: no ${missing} yet`
 					) : (
-						<a href={`/dev/postcards/${id}/`}>{author}</a>
+						<>
+							{author}:{" "}
+							{FORMATS.map((format) => (
+								<>
+									<a href={`/dev/postcards/${id}/${format}/`}>{format}</a>{" "}
+								</>
+							))}
+						</>
 					)}
 				</li>
 			))}

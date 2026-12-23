@@ -1,14 +1,27 @@
 // ABOUTME: Sets the size, ink and image resolution of the printed postcards.
 // ABOUTME: Shared by the card pages, the front image and the PDF script.
 
-/** Trimmed size in millimeters: A6, landscape */
-export const TRIM = { width: 148, height: 105 };
-
 /** Extra image on every side that is cut off, in millimeters */
 export const BLEED = 3;
 
+/**
+ * A6 in both directions, in millimeters: the trimmed size, and the height of the gradient on the
+ * back, including the bleed at the bottom
+ */
+const TRIM = {
+	landscape: { width: 148, height: 105, gradient: 46 },
+	portrait: { width: 105, height: 148, gradient: 56 },
+};
+
+export type Format = keyof typeof TRIM;
+export const FORMATS = Object.keys(TRIM) as Format[];
+
 /** The sheet before trimming, in millimeters */
-export const SHEET = { width: TRIM.width + 2 * BLEED, height: TRIM.height + 2 * BLEED };
+export const sheet = (format: Format) => ({
+	width: TRIM[format].width + 2 * BLEED,
+	height: TRIM[format].height + 2 * BLEED,
+	gradient: TRIM[format].gradient,
+});
 
 /** Edge length of one dithered dot in millimeters. Smaller dots may fill in on paper. */
 export const DOT = 0.25;
@@ -27,8 +40,6 @@ export const INK = [1, 0.8, 0, 0] as const;
 
 /** The landing page's gradient rows, in smooth shades of blue on the back, behind the exhibition's title and dates */
 export const GRADIENT = {
-	/** Height in millimeters, including the bleed at the bottom */
-	height: 46,
 	/** Height of a row in millimeters */
 	row: 1,
 	/** How long the rows have been changing since they all started alike, in seconds */

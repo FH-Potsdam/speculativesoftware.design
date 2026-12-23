@@ -1,7 +1,8 @@
 // ABOUTME: Prints the project postcards to PDF, in RGB for proofs and in CMYK for printing.
-// ABOUTME: Usage: pnpm postcards [slug ...]; without a slug it prints every finished project.
+// ABOUTME: Usage: pnpm postcards [--portrait] [slug ...]; without a slug it prints all of them.
 import { dev } from "astro";
 import { mkdir, writeFile } from "node:fs/promises";
+import { parseArgs } from "node:util";
 import {
 	decodePDFRawStream,
 	PDFDict,
@@ -11,7 +12,7 @@ import {
 	PDFRawStream,
 } from "pdf-lib";
 import { chromium } from "playwright-core";
-import { BLEED, INK, SHEET } from "../src/data/postcard.ts";
+import { BLEED, INK, sheet } from "../src/data/postcard.ts";
 import { colors } from "../src/data/site.ts";
 
 const OUTPUT = "postcards";
@@ -136,7 +137,7 @@ async function finish(source: Uint8Array, title: string, cmyk: boolean) {
 	if (pdf.getPageCount() !== 2) throw new Error(`Expected 2 pages, got ${pdf.getPageCount()}.`);
 	for (const page of pdf.getPages()) {
 		// Chrome rounds the page up to whole pixels. PDF coordinates start at the bottom.
-		const [width, height] = [SHEET.width * MM, SHEET.height * MM];
+		const [width, height] = [size.width * MM, size.height * MM];
 		const bottom = page.getHeight() - height;
 		const bleed = BLEED * MM;
 		page.setMediaBox(0, bottom, width, height);
@@ -148,7 +149,12 @@ async function finish(source: Uint8Array, title: string, cmyk: boolean) {
 	return pdf.save({ useObjectStreams: false });
 }
 
-const requested = process.argv.slice(2);
+const { values: options, positionals: requested } = parseArgs({
+	options: { portrait: { type: "boolean", default: false } },
+	allowPositionals: true,
+});
+const format = options.portrait ? "portrait" : "landscape";
+const size = sheet(format);
 const server = await dev({ devToolbar: { enabled: false }, logLevel: "warn" });
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -176,7 +182,7 @@ try {
 			continue;
 		}
 		try {
-			await open(`${base}${id}/`);
+			await open(`${base}${id}/${format}/`);
 			const main = page.locator("main[data-ready]");
 			const tooLong = await main.getAttribute("data-ready");
 			if (tooLong) throw new Error(`The text does not fit (${tooLong}).`);
@@ -190,15 +196,16 @@ try {
 			if (broken) throw new Error("The front image did not load.");
 
 			const source = await page.pdf({
-				width: `${SHEET.width}mm`,
-				height: `${SHEET.height}mm`,
+				width: `${size.width}mm`,
+				height: `${size.height}mm`,
 				printBackground: true,
 			});
 			const title = await page.title();
+			const file = `${OUTPUT}/${id}${options.portrait ? "-portrait" : ""}`;
 			const proof = await finish(source, title, false);
 			const print = await finish(source, title, true);
-			await writeFile(`${OUTPUT}/${id}-rgb.pdf`, proof);
-			await writeFile(`${OUTPUT}/${id}-cmyk.pdf`, print);
+			await writeFile(`${file}-rgb.pdf`, proof);
+			await writeFile(`${file}-cmyk.pdf`, print);
 			console.log(`✓ ${id}`);
 		} catch (error) {
 			console.error(`✗ ${id}: ${error instanceof Error ? error.message : error}`);

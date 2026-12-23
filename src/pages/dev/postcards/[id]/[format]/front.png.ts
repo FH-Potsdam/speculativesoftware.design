@@ -4,21 +4,27 @@ import type { APIRoute } from "astro";
 import { getCollection, type CollectionEntry } from "astro:content";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { DOT, SHEET } from "../../../../data/postcard";
-import { colors } from "../../../../data/site";
-import { ditheredPng } from "../../../../lib/postcard-image";
-import { PEAKS } from "../../../../scripts/project-header/config";
+import { DOT, FORMATS, sheet, type Format } from "../../../../../data/postcard";
+import { colors } from "../../../../../data/site";
+import { ditheredPng } from "../../../../../lib/postcard-image";
+import { PEAKS } from "../../../../../scripts/project-header/config";
 
 type Data = CollectionEntry<"projects">["data"];
 
 export async function getStaticPaths() {
 	if (!import.meta.env.DEV) return [];
 	const projects = await getCollection("projects");
-	return projects.map(({ id, data }) => ({ params: { id }, props: { data } }));
+	return projects.flatMap(({ id, data }) =>
+		FORMATS.map((format) => ({ params: { id, format }, props: { data, format } })),
+	);
 }
 
-const width = Math.round(SHEET.width / DOT);
-const height = Math.round(SHEET.height / DOT);
+/** Size in dots */
+interface Size {
+	width: number;
+	height: number;
+}
+
 const ink = Uint8Array.fromHex(colors.blue.slice(1));
 const paper = Uint8Array.fromHex(colors.white.slice(1));
 
@@ -37,7 +43,7 @@ async function load(image: Data["splashImage"]) {
 }
 
 /** Crops the image to the sheet. The position works like CSS object-position, in percent. */
-async function splash(file: Buffer, [x, y]: readonly [number, number]) {
+async function splash(file: Buffer, [x, y]: readonly [number, number], { width, height }: Size) {
 	const { autoOrient: size } = await sharp(file).metadata();
 	const scale = Math.max(width / size.width, height / size.height);
 	const w = Math.max(width, Math.round(size.width * scale));
@@ -59,7 +65,7 @@ async function splash(file: Buffer, [x, y]: readonly [number, number]) {
 }
 
 /** The gradient of project headers without an image */
-function gradient() {
+function gradient({ width, height }: Size) {
 	const pixels = Buffer.alloc(width * height * 4, 255);
 	for (let i = 0; i < width * height; i++) {
 		const x = (i % width) / width;
@@ -74,8 +80,12 @@ function gradient() {
 	return pixels;
 }
 
-export const GET: APIRoute<{ data: Data }> = async ({ props: { data } }) => {
+export const GET: APIRoute<{ data: Data; format: Format }> = async ({
+	props: { data, format },
+}) => {
+	const { width, height } = sheet(format);
+	const size = { width: Math.round(width / DOT), height: Math.round(height / DOT) };
 	const file = await load(data.splashImage);
-	const pixels = file ? await splash(file, data.splashPosition) : gradient();
-	return ditheredPng(pixels, width);
+	const pixels = file ? await splash(file, data.splashPosition, size) : gradient(size);
+	return ditheredPng(pixels, size.width);
 };

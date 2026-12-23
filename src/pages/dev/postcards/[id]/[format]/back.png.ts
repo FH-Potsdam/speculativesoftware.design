@@ -3,19 +3,26 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import sharp from "sharp";
-import { DOT, DOT_PIXELS, GRADIENT, SHEET } from "../../../../data/postcard";
-import { OPENING_BAND } from "../../../../scripts/future-gradients/config";
+import {
+	DOT,
+	DOT_PIXELS,
+	FORMATS,
+	GRADIENT,
+	sheet,
+	type Format,
+} from "../../../../../data/postcard";
+import { OPENING_BAND } from "../../../../../scripts/future-gradients/config";
 import {
 	advanceRow,
 	createGradient,
 	setRandomSource,
 	strengthAt,
-} from "../../../../scripts/future-gradients/gradient";
+} from "../../../../../scripts/future-gradients/gradient";
 
 export async function getStaticPaths() {
 	if (!import.meta.env.DEV) return [];
 	const projects = await getCollection("projects");
-	return projects.map(({ id }) => ({ params: { id } }));
+	return projects.flatMap(({ id }) => FORMATS.map((format) => ({ params: { id, format } })));
 }
 
 /** Random numbers from 0 to 1 that are always the same for a text (FNV-1a hash, mulberry32) */
@@ -30,10 +37,13 @@ function randomFrom(text: string) {
 	};
 }
 
-export const GET: APIRoute<Record<string, never>, { id: string }> = async ({ params }) => {
+export const GET: APIRoute<Record<string, never>, { id: string; format: Format }> = async ({
+	params,
+}) => {
 	const resolution = DOT_PIXELS / DOT; // pixels per millimeter, the same as on the front
-	const width = Math.round(SHEET.width * resolution);
-	const rows = Math.ceil(GRADIENT.height / GRADIENT.row);
+	const size = sheet(params.format);
+	const width = Math.round(size.width * resolution);
+	const rows = Math.ceil(size.gradient / GRADIENT.row);
 	const rowHeight = Math.round(GRADIENT.row * resolution);
 	const pixels = new Uint8Array(width * rows * 3).fill(255);
 
@@ -52,7 +62,7 @@ export const GET: APIRoute<Record<string, never>, { id: string }> = async ({ par
 
 	const png = await sharp(pixels, { raw: { width, height: rows, channels: 3 } })
 		.resize(width, rows * rowHeight, { fit: "fill", kernel: "nearest" })
-		.extract({ left: 0, top: 0, width, height: Math.round(GRADIENT.height * resolution) })
+		.extract({ left: 0, top: 0, width, height: Math.round(size.gradient * resolution) })
 		.png()
 		.toBuffer();
 	return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png" } });
