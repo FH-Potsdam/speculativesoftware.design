@@ -31,7 +31,7 @@ Keep each project’s images next to its `index.md` in `src/content/projects/<sl
 
 To work on the design, run `pnpm dev` and open http://localhost:4321/dev/postcards/. Size, dot size and the CMYK blue are set in `src/data/postcard.ts`. Use `splashPosition: [x, y]` in a project's `index.md` to choose which part of the splash image the card shows, in percent from the left and top.
 
-The QR code contains the project's folder name, so do not rename the folder once its card is printed.
+The QR code contains the project's address, which comes from its folder name. If you rename a folder after its card is printed, add the old name to its `index.md` as `slug: "old-name"`. The address, the QR code and the card's gradient then stay the same.
 
 ## Where things are
 

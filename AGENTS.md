@@ -51,7 +51,7 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 ## Conventions
 
 - **Exhibition texts live in `src/data/site.ts`.** Texts may contain Markdown-style links; use `plainText()` wherever only plain text fits (meta tags, JSON-LD).
-- **Projects live in `src/content/projects/<slug>/index.md`.** Use `author` and `title` for the byline and project title, `url` for the author profile and `projectUrl` for the external project. Use `keywords` for article tags. Keep images beside `index.md` and use relative paths in `splashImage` and the Markdown body. The sharing description uses `description`, then the first Markdown paragraph, then the exhibition description. The project folder name determines the URL. The homepage lists participants from this collection.
+- **Projects live in `src/content/projects/<slug>/index.md`.** Use `author` and `title` for the byline and project title, `url` for the author profile and `projectUrl` for the external project. Use `keywords` for article tags. Keep images beside `index.md` and use relative paths in `splashImage` and the Markdown body. The sharing description uses `description`, then the first Markdown paragraph, then the exhibition description. The project folder name determines the URL, unless `slug` is set in the frontmatter: keep the old name there when renaming a folder, because printed postcards link to it. The homepage lists participants from this collection.
 - Keep dates consistent: the displayed `dates`, the ISO `startDate`/`endDate`,
   and any dates written in descriptions or alt texts.
 - Put tuning numbers in `config.ts` (script) or as custom properties in
