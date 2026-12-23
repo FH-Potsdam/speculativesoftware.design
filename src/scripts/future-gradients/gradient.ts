@@ -21,7 +21,14 @@ import {
 	NEAR_WHITE,
 } from "./config";
 
-const random = (min: number, max: number) => min + Math.random() * (max - min);
+let source = Math.random;
+
+/** Replaces the source of random numbers (0 to 1), so that printed gradients can be repeated */
+export function setRandomSource(next: () => number) {
+	source = next;
+}
+
+const random = (min: number, max: number) => min + source() * (max - min);
 
 const randomInteger = (min: number, max: number) => Math.floor(random(min, max + 1));
 
@@ -64,10 +71,10 @@ const wanderingBetween = (min: number, max: number, start = random(min, max)) =>
 
 // Either close to white or clearly blue, so that the two keep trading places
 const randomStrength = () =>
-	Math.random() < 0.5 ? random(0, NEAR_WHITE) : random(MIN_OPACITY, MAX_OPACITY);
+	source() < 0.5 ? random(0, NEAR_WHITE) : random(MIN_OPACITY, MAX_OPACITY);
 
 // Whether a further blue band is about to appear or to disappear
-const randomPresence = () => (Math.random() < 0.5 ? 0 : 1);
+const randomPresence = () => (source() < 0.5 ? 0 : 1);
 
 const randomSolidShare = () => random(0, MAX_SOLID_SHARE);
 

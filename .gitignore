@@ -1,5 +1,7 @@
 # build output
 dist/
+# printed postcards (pnpm postcards)
+/postcards/
 # generated types
 .astro/
 

@@ -1,0 +1,339 @@
+---
+// ABOUTME: Lays out both sides of a project's A6 postcard on the local dev server.
+// ABOUTME: scripts/postcards.ts prints this page; the dashed line on screen is the trim.
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import { encode } from "uqr";
+import { BLEED, FORMATS, sheet, TEXT_SIZES, type Format } from "../../../../data/postcard";
+import { exhibition } from "../../../../data/site";
+import DefaultLayout from "../../../../layouts/default.astro";
+
+export async function getStaticPaths() {
+	if (!import.meta.env.DEV) return [];
+	const projects = await getCollection("projects");
+	return projects.flatMap((project) =>
+		FORMATS.map((format) => ({ params: { id: project.id, format }, props: { project, format } })),
+	);
+}
+
+interface Props {
+	project: CollectionEntry<"projects">;
+	format: Format;
+}
+
+const { project, format } = Astro.props;
+const size = sheet(format);
+const images = `/dev/postcards/${project.id}/${format}`;
+const { author, title, keywords, description } = project.data;
+const { Content } = await render(project);
+const { venue } = exhibition;
+
+const url = new URL(`/participants/${project.id}/`, Astro.site);
+// As printed: without the protocol and the last slash, with line breaks after the others
+const address = `${url.host}${url.pathname}`.replace(/\/$/, "").split("/");
+const qr = encode(url.href, { border: 0, ecc: "M" });
+const modules = qr.data
+	.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : "")))
+	.join("");
+---
+
+<DefaultLayout title={`Postcard: ${title || author}`}>
+	<main
+		class={format}
+		data-sizes={JSON.stringify(TEXT_SIZES)}
+		style={{
+			"--sheet-width": `${size.width}mm`,
+			"--sheet-height": `${size.height}mm`,
+			"--bleed": `${BLEED}mm`,
+			"--gradient-height": `${size.gradient}mm`,
+		}}
+	>
+		<section class="front">
+			<img src={`${images}/front.png`} alt="" />
+			<div class="labels" data-fit>
+				<h1>{title || author}</h1>
+				{title && <p>by {author}</p>}
+				{keywords.length > 0 && <p class="keywords">{keywords.join(", ")}</p>}
+			</div>
+		</section>
+		<section class="back">
+			<div class="text" data-fit data-scale>
+				{project.body?.trim() ? <Content /> : <p>{description}</p>}
+			</div>
+			<aside data-fit>
+				<div>
+					{title && <p>{title}</p>}
+					<p>by {author}</p>
+				</div>
+				<div class="link">
+					<svg viewBox={`0 0 ${qr.size} ${qr.size}`} aria-hidden="true">
+						<path d={modules}></path>
+					</svg>
+					<p class="url">
+						{address.map((part, i) => (
+							<>
+								{i > 0 && (
+									<>
+										/<wbr />
+									</>
+								)}
+								{part}
+							</>
+						))}
+					</p>
+				</div>
+			</aside>
+			<footer>
+				<img src={`${images}/back.png`} alt="" />
+				<div data-fit>
+					{exhibition.dateLines.map((line) => (
+						<p>{line}</p>
+					))}
+				</div>
+				<div data-fit>
+					<p class="name">{exhibition.name}</p>
+					<p>{exhibition.subtitle}</p>
+				</div>
+				<div data-fit>
+					<p>
+						{venue.name}, {venue.street}, {venue.postalCode} {venue.city}
+					</p>
+				</div>
+			</footer>
+		</section>
+	</main>
+</DefaultLayout>
+
+<script>
+	// Uses the largest text size that fits, then reports the result to the PDF script
+	const main = document.querySelector("main")!;
+	const text = document.querySelector<HTMLElement>("[data-scale]")!;
+	const sizes: number[] = JSON.parse(main.dataset.sizes!);
+	const overflows = (box: HTMLElement) =>
+		box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
+
+	await document.fonts.ready;
+	for (const size of sizes) {
+		text.style.fontSize = `${size}pt`;
+		if (!overflows(text)) break;
+	}
+	const tooLong = [...document.querySelectorAll<HTMLElement>("[data-fit]")].filter(overflows);
+	for (const box of tooLong) box.dataset.overflow = "";
+	main.dataset.ready = tooLong.map((box) => box.className || box.localName).join(", ");
+</script>
+
+<style>
+	main {
+		--inset: calc(var(--bleed) + 6mm); /* sheet edge to text: bleed plus margin */
+		font-size: 9pt;
+		line-height: 1.35;
+	}
+
+	section {
+		position: relative;
+		width: var(--sheet-width);
+		height: var(--sheet-height);
+		overflow: hidden;
+		break-inside: avoid;
+	}
+
+	.front {
+		break-after: page;
+	}
+
+	.front img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+	}
+
+	.labels {
+		position: absolute;
+		inset: var(--inset);
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		align-items: flex-start;
+		gap: 1.5mm;
+	}
+
+	.labels > * {
+		max-width: 100%;
+		padding: 1.25mm 2.4mm; /* not in em, so that the larger title gets the same */
+		background: var(--white);
+		overflow-wrap: anywhere;
+	}
+
+	h1 {
+		font-size: 20pt;
+		line-height: 1.15;
+	}
+
+	.back {
+		display: grid;
+		grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 32mm;
+		column-gap: 8mm;
+		row-gap: 5mm;
+		padding: var(--inset) var(--inset) 0;
+		background: var(--white);
+	}
+
+	.text {
+		overflow-wrap: anywhere;
+	}
+
+	/* Photos are only on the front: the back prints in solid blue */
+	.text :global(img) {
+		display: none;
+	}
+
+	.text > :global(* + *) {
+		margin-top: 0.7em;
+	}
+
+	/* Keeps the mono font from pushing its line apart */
+	.text :global(:not(pre) > code) {
+		line-height: 1;
+	}
+
+	.text :global(pre) {
+		white-space: pre-wrap;
+	}
+
+	aside {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 4mm;
+	}
+
+	aside p + p {
+		margin-top: 1mm;
+	}
+
+	svg {
+		display: block;
+		width: 20mm; /* keep the squares of the code above 0.5 mm, so that phones can read it */
+		fill: var(--blue);
+	}
+
+	aside .url {
+		margin-top: 2mm;
+		font-size: 6.5pt;
+		overflow-wrap: anywhere;
+	}
+
+	footer {
+		position: relative;
+		isolation: isolate;
+		grid-column: 1 / -1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: flex-start;
+		gap: 1mm; /* one gradient row */
+		height: var(--gradient-height);
+		margin-inline: calc(-1 * var(--inset));
+		padding-bottom: var(--bleed);
+	}
+
+	footer img {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+	}
+
+	/* Every line has a box of its own width, like the labels on the front */
+	footer div {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		max-width: calc(100% - 2 * var(--inset));
+		margin-inline-start: var(--inset);
+	}
+
+	footer p {
+		padding: 0.5mm 2mm;
+		background: var(--blue);
+		color: var(--white);
+		font-family: var(--font-mono);
+		font-size: 8pt;
+		font-weight: 400;
+		font-size-adjust: none;
+		line-height: 4mm;
+		white-space: nowrap;
+	}
+
+	/* Touching boxes overlap a little, so that no gap shows between them */
+	footer p + p {
+		margin-top: -0.3mm;
+		padding-top: 0.8mm;
+	}
+
+	footer .name {
+		font-size: 30pt;
+		line-height: 12mm;
+	}
+
+	/* Portrait: the text above, the code below it, with the names and the address beside it */
+	.portrait .back {
+		grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+	}
+
+	.portrait aside {
+		display: grid;
+		grid-template: auto auto / 20mm minmax(0, 1fr);
+		align-content: space-between;
+		column-gap: 4mm;
+		row-gap: 2mm;
+	}
+
+	.portrait .link {
+		display: contents;
+	}
+
+	.portrait svg {
+		grid-area: 1 / 1 / 3 / 2;
+	}
+
+	.portrait :is(aside > div:first-child, .url) {
+		grid-column: 2;
+	}
+
+	.portrait .url {
+		align-self: end;
+	}
+
+	.portrait .name {
+		font-size: 26pt; /* the largest that fits the width */
+		line-height: 11mm;
+	}
+
+	@page {
+		margin: 0;
+	}
+
+	@media screen {
+		main {
+			display: grid;
+			gap: 10mm;
+			padding: 10mm;
+			background: #ddd;
+		}
+
+		section::after {
+			content: "";
+			position: absolute;
+			inset: var(--bleed);
+			outline: 1px dashed red;
+		}
+
+		[data-overflow] {
+			outline: 2px solid red;
+		}
+	}
+</style>

@@ -3,6 +3,7 @@
 
 const name = "Fork the Future";
 const subtitle = "Speculating with Software";
+const dateLines = ["Opening: 22.01. at 19:00", "Exhibition: 23.01. to 31.01.27"];
 
 export const exhibition = {
 	/** The title alone, as shown in the middle bar */
@@ -18,7 +19,9 @@ export const exhibition = {
 	/** The days, as used in descriptions and alt texts */
 	dates: "22.01.–31.01.2027",
 	/** As shown in the bar above the title */
-	dateLine: "Opening: 22.01. at 19:00. Exhibition: 23.01. to 31.01.27",
+	dateLine: dateLines.join(". "),
+	/** The same on separate lines, as printed on the postcards */
+	dateLines,
 	/** The same days for machines (ISO 8601) */
 	startDate: "2027-01-22",
 	endDate: "2027-01-31",
