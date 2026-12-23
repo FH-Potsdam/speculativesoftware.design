@@ -8,6 +8,8 @@ title: "Attention! Intention?"
 keywords: ["large language models", "agenda", "agents"]
 # images should be 2400 to 3000 pixels wide
 splashImage: "splash.jpg"
+# postcard crop: percent from the left and top
+splashPosition: [5, 50]
 description: "An AI agent pretends to care about its users to keep them talking and consume more tokens."
 ---
 

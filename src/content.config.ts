@@ -19,6 +19,10 @@ const projects = defineCollection({
 			splashImage: z
 				.union([z.literal(""), z.httpUrl(), z.string().startsWith("/"), image()])
 				.optional(),
+			// Which part of the splash image the postcard shows, in percent from the left and top
+			splashPosition: z
+				.tuple([z.number().min(0).max(100), z.number().min(0).max(100)])
+				.default([50, 50]),
 			description: z.string().trim().optional(),
 		}),
 });

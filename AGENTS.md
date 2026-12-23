@@ -43,6 +43,8 @@ and `pnpm astro dev logs`. It serves at http://localhost:4321.
 | Landing page spacing and ticker speeds                    | custom properties in `src/styles/landing.css` (`:root`)   |
 | Styles                                                    | `src/styles/globals.css`, `src/styles/landing.css`        |
 | `/llms.txt`, `/robots.txt`, `/sitemap.xml`                | `src/pages/*.ts`                                          |
+| Printed postcards: size, dots, CMYK blue                  | `src/data/postcard.ts`                                    |
+| Printed postcards: layout, PDF script (`pnpm postcards`)  | `src/pages/dev/postcards/`, `scripts/postcards.ts`        |
 | Fonts (local, set up in `astro.config.mjs`)               | `src/assets/fonts/`                                       |
 | Plans and decisions that are not code yet                 | `docs/plans/`                                             |
 
